@@ -19,9 +19,6 @@
     ],
     "client": [
       "org.redllamaaa.camera.CameraClientMod"
-    ],
-    "fabric-datagen": [
-      "org.redllamaaa.camera.CameraDataGenerator"
     ]
   },
   "mixins": [

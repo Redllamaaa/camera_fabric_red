@@ -21,6 +21,8 @@
   "tooltip.visibility": "Sichtbarkeit umschalten",
   "tooltip.visibility_short": "S",
   "gui.album.title": "Album",
+  "gui.album.picture_count": "Bild %s/%s",
+  "gui.album.scroll_hint": "Scrollen, um das Bild zu wechseln",
   "gui.image.title": "Bild",
   "shader.none": "Keiner",
   "shader.black_and_white": "Schwarzweiss",

@@ -1,6 +1,19 @@
 {
-    "model": {
-        "type": "minecraft:model",
-        "model": "camera:item/camera"
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": ["gui", "ground", "fixed", "on_shelf"],
+        "model": {
+          "type": "minecraft:model",
+          "model": "camera:item/camera_gui"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "camera:item/camera"
     }
+  }
 }

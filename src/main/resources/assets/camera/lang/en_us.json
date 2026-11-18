@@ -23,6 +23,8 @@
   "tooltip.visibility": "Toggle visibility",
   "tooltip.visibility_short": "V",
   "gui.album.title": "Album",
+  "gui.album.picture_count": "Picture %s/%s",
+  "gui.album.scroll_hint": "Scroll to change picture",
   "gui.image.title": "Image",
   "shader.none": "None",
   "shader.black_and_white": "Black and White",
