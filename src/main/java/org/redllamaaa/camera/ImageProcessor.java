@@ -55,7 +55,7 @@ public class ImageProcessor {
 
     public static void sendScreenshotThreaded(UUID uuid, NativeImage image) {
         new Thread(
-                () -> sendScreenshot(uuid, ImageTools.fromNativeImage(image)),
+                () -> sendScreenshot(uuid, ClientImageTools.fromNativeImage(image)),
                 "ProcessImageThread"
         ).start();
     }

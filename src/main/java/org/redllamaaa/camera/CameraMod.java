@@ -44,6 +44,9 @@ import org.redllamaaa.camera.net.MessageRequestUploadCustomImage;
 import org.redllamaaa.camera.net.MessageSetShader;
 import org.redllamaaa.camera.net.MessageTakeBook;
 import org.redllamaaa.camera.net.MessageTakeImage;
+import org.redllamaaa.camera.net.MessageImageUnavailable;
+import org.redllamaaa.camera.net.MessageImage;
+import org.redllamaaa.camera.net.MessageUploadCustomImage;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -165,6 +168,9 @@ public class CameraMod implements ModInitializer {
         MessageTakeBook.register();
         MessageAlbumPage.register();
         MessageTakeImage.registerType();
+        MessageImage.registerType();
+        MessageImageUnavailable.register();
+        MessageUploadCustomImage.register();
         // TODO: replaces RegisterPayloadHandlersEvent + CommonRegistry.registerMessage.
         // For each message, register its payload type + codec on the correct side(s), e.g.:
         //   PayloadTypeRegistry.playC2S().register(MessageTakeImage.TYPE, MessageTakeImage.STREAM_CODEC);

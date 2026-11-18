@@ -1,6 +1,6 @@
 package org.redllamaaa.camera.items;
 
-import org.redllamaaa.camera.CameraClientMod;
+import org.redllamaaa.camera.ClientHooks;
 import org.redllamaaa.camera.ImageData;
 import org.redllamaaa.camera.CameraMod;
 import net.minecraft.ChatFormatting;
@@ -27,7 +27,7 @@ public class ImageItem extends Item {
     public InteractionResult use(Level worldIn, Player playerIn, InteractionHand handIn) {
         ItemStack stack = playerIn.getItemInHand(handIn);
         if (playerIn.level().isClientSide()) {
-            CameraClientMod.openImageScreen(stack);
+            ClientHooks.openImage(stack);
         }
 
         return InteractionResult.SUCCESS;

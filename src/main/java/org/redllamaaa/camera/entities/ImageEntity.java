@@ -1,6 +1,6 @@
 package org.redllamaaa.camera.entities;
 
-import org.redllamaaa.camera.CameraClientMod;
+import org.redllamaaa.camera.ClientHooks;
 import org.redllamaaa.camera.ImageData;
 import org.redllamaaa.camera.CameraMod;
 import org.redllamaaa.camera.items.ImageItem;
@@ -84,7 +84,7 @@ public class ImageEntity extends Entity {
 
         if (player.isShiftKeyDown() && canModify(player)) {
             if (level().isClientSide()) {
-                CameraClientMod.openResizeFrameScreen(getUUID());
+                ClientHooks.openResizeFrame(getUUID());
             }
             return InteractionResult.SUCCESS;
         }

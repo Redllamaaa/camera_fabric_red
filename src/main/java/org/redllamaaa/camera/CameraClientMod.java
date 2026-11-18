@@ -2,6 +2,10 @@
 package org.redllamaaa.camera;
 
 import org.redllamaaa.camera.entities.ImageRenderer;
+import org.redllamaaa.camera.ImageProcessor;
+import org.redllamaaa.camera.ImageTaker;
+import org.redllamaaa.camera.ClientImageUploadManager;
+import org.redllamaaa.camera.TextureCache;
 import org.redllamaaa.camera.gui.*;
 import org.redllamaaa.camera.items.render.ImageSpecialRenderer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -32,6 +36,8 @@ public class CameraClientMod implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        ClientHooks.register(CameraClientMod::openImageScreen, CameraClientMod::openAlbumScreen,
+                CameraClientMod::openResizeFrameScreen, CameraClientMod::openCameraScreen);
         CameraMod.CLIENT_CONFIG.load();
         registerConfigNetworking();
 
@@ -40,10 +46,23 @@ public class CameraClientMod implements ClientModInitializer {
         registerItemModels();
         registerScreens();
         ImageTaker.register();
-        MessageImage.register();
-        MessageImageUnavailable.register();
-        MessageTakeImage.registerClientReceiver();
-        MessageUploadCustomImage.register();
+        ClientPlayNetworking.registerGlobalReceiver(MessageImage.TYPE, (payload, context) -> {
+            try {
+                java.awt.image.BufferedImage image = ImageTools.fromBytes(payload.image());
+                context.client().execute(() -> TextureCache.instance().addImage(payload.uuid(), image));
+            } catch (java.io.IOException e) {
+                CameraMod.LOGGER.error("Failed to decode received image {}", payload.uuid(), e);
+            }
+        });
+        ClientPlayNetworking.registerGlobalReceiver(MessageTakeImage.TYPE, (payload, context) ->
+                context.client().execute(() -> ImageTaker.takeScreenshot(payload.uuid(), payload.shader())));
+        ClientPlayNetworking.registerGlobalReceiver(MessageUploadCustomImage.TYPE, (payload, context) -> {
+            java.awt.image.BufferedImage image = ClientImageUploadManager.getAndRemoveImage(payload.uuid());
+            if (image != null) ImageProcessor.sendScreenshotThreaded(payload.uuid(), image);
+        });
+        ClientPlayNetworking.registerGlobalReceiver(MessageImageUnavailable.TYPE, (payload, context) ->
+                TextureCache.instance().addImage(payload.imgUUID(),
+                        new java.awt.image.BufferedImage(1, 1, java.awt.image.BufferedImage.TYPE_INT_RGB)));
 
         ClientEvents.register();
 
@@ -114,8 +133,8 @@ public class CameraClientMod implements ClientModInitializer {
         Minecraft.getInstance().gui.setScreen(new ImageScreen(stack));
     }
 
-    public static void openAlbumScreen(List<UUID> images) {
-        Minecraft.getInstance().gui.setScreen(new AlbumScreen(images));
+    public static void openAlbumScreen(List<UUID> images, List<String> names) {
+        Minecraft.getInstance().gui.setScreen(new AlbumScreen(images, names));
     }
 
     public static void openResizeFrameScreen(UUID id) {

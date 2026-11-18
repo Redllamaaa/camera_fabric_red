@@ -1,6 +1,6 @@
 package org.redllamaaa.camera.items;
 
-import org.redllamaaa.camera.CameraClientMod;
+import org.redllamaaa.camera.ClientHooks;
 import org.redllamaaa.camera.ImageData;
 import org.redllamaaa.camera.CameraMod;
 import org.redllamaaa.camera.gui.AlbumInventoryContainer;
@@ -14,6 +14,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -59,7 +60,7 @@ public class AlbumItem extends Item {
         if (player.level().isClientSide()) {
             List<UUID> images = CameraMod.ALBUM.getImages(album);
             if (!images.isEmpty()) {
-                CameraClientMod.openAlbumScreen(images);
+                ClientHooks.openAlbum(images, CameraMod.ALBUM.getImageNames(album));
             }
         }
     }
@@ -91,5 +92,17 @@ public class AlbumItem extends Item {
             images.add(imageData.getId());
         }
         return images;
+    }
+
+    public List<String> getImageNames(ItemStack stack) {
+        if (stack.isEmpty()) return Collections.emptyList();
+        List<String> names = new ArrayList<>();
+        Container inventory = new AlbumInventory(stack);
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack imageStack = inventory.getItem(i);
+            if (ImageData.fromStack(imageStack) == null) continue;
+            names.add(imageStack.get(DataComponents.CUSTOM_NAME) != null ? imageStack.getHoverName().getString() : "");
+        }
+        return names;
     }
 }

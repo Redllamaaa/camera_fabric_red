@@ -4,11 +4,12 @@ package org.redllamaaa.camera.net;
 import org.redllamaaa.camera.CameraMod;
 import org.redllamaaa.camera.ImageData;
 import org.redllamaaa.camera.ImageTools;
+import org.redllamaaa.camera.items.CameraItem;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
-import org.redllamaaa.camera.items.ImageItem;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -167,6 +168,11 @@ public class PacketManager {
             return;
         }
 
+        if (!CameraItem.consumePaper(player)) {
+            player.sendOverlayMessage(Component.translatable("message.no_consumable"));
+            return;
+        }
+
         imageCache.put(imageId, image);
         saveImageAndGiveItem(player, imageId, image);
     }
@@ -230,12 +236,16 @@ public class PacketManager {
         return true;
     }
 
-    public synchronized void recordImageTaken(UUID playerId) {
+    public synchronized void recordImageTaken(ServerPlayer player) {
+        UUID playerId = player.getUUID();
         long now = System.nanoTime();
-        long cooldown = TimeUnit.MILLISECONDS.toNanos(
-                CameraMod.SERVER_CONFIG.imageCooldown.get()
-        );
+        long cooldownMillis = CameraMod.SERVER_CONFIG.imageCooldown.get();
+        long cooldown = TimeUnit.MILLISECONDS.toNanos(cooldownMillis);
         cooldowns.put(playerId, now);
+
+        long cooldownTicks = Math.max(1L, (cooldownMillis + 49L) / 50L);
+        player.getCooldowns().addCooldown(new ItemStack(CameraMod.CAMERA),
+                (int) Math.min(cooldownTicks, Integer.MAX_VALUE));
 
         if (cooldowns.size() > 1024) {
             cooldowns.entrySet().removeIf(entry -> now - entry.getValue() > cooldown);

@@ -1,8 +1,6 @@
 package org.redllamaaa.camera;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import org.redllamaaa.util.CommonUtils;
-import org.redllamaaa.util.client.RenderUtils;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
 
@@ -10,50 +8,20 @@ import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.MemoryCacheImageOutputStream;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.*;
 import java.util.UUID;
-import java.util.function.Consumer;
+import java.util.Iterator;
 
 public class ImageTools {
 
     public static LevelResource CAMERA_IMAGES = new LevelResource("camera_images");
 
     private static final int MAX_IMAGE_SIZE = 1920;
-
-    public static BufferedImage fromNativeImage(NativeImage nativeImage) {
-        BufferedImage bufferedImage = new BufferedImage(nativeImage.getWidth(), nativeImage.getHeight(), BufferedImage.TYPE_INT_RGB);
-
-        for (int x = 0; x < nativeImage.getWidth(); x++) {
-            for (int y = 0; y < nativeImage.getHeight(); y++) {
-                int rgba = nativeImage.getPixel(x, y);
-                int alpha = RenderUtils.getAlpha(rgba);
-                int red = RenderUtils.getRed(rgba);
-                int green = RenderUtils.getGreen(rgba);
-                int blue = RenderUtils.getBlue(rgba);
-                bufferedImage.setRGB(x, y, RenderUtils.getArgb(alpha, red, green, blue));
-            }
-        }
-
-        return bufferedImage;
-    }
-
-    public static NativeImage toNativeImage(BufferedImage bufferedImage) {
-        NativeImage nativeImage = new NativeImage(bufferedImage.getWidth(), bufferedImage.getHeight(), false);
-        for (int x = 0; x < bufferedImage.getWidth(); x++) {
-            for (int y = 0; y < bufferedImage.getHeight(); y++) {
-                int rgba = bufferedImage.getRGB(x, y);
-                int alpha = RenderUtils.getAlpha(rgba);
-                int red = RenderUtils.getRed(rgba);
-                int green = RenderUtils.getGreen(rgba);
-                int blue = RenderUtils.getBlue(rgba);
-                nativeImage.setPixel(x, y, RenderUtils.getArgb(alpha, red, green, blue));
-            }
-        }
-        return nativeImage;
-    }
 
     public static byte[] toBytes(BufferedImage image) throws IOException {
         ImageIO.setUseCache(false);
@@ -67,10 +35,9 @@ public class ImageTools {
 
     public static BufferedImage fromBytes(byte[] data) throws IOException {
         ImageIO.setUseCache(false);
-        ByteArrayInputStream bais = new ByteArrayInputStream(data);
-        BufferedImage image = ImageIO.read(bais);
-        bais.close();
-        return image;
+        try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
+            return readBoundedImage(input);
+        }
     }
 
     public static byte[] optimizeImage(BufferedImage image) throws IOException {
@@ -164,39 +131,40 @@ public class ImageTools {
     }
 
     public static BufferedImage loadImage(File file) throws IOException {
-        FileInputStream fis = new FileInputStream(file);
-
-        BufferedImage bufferedImage = ImageIO.read(fis);
-
-        if (bufferedImage == null) {
-            throw new IOException("Failed to read image");
+        ImageIO.setUseCache(false);
+        try (ImageInputStream input = ImageIO.createImageInputStream(file)) {
+            return readBoundedImage(input);
         }
-
-        return bufferedImage;
     }
 
-    public static void chooseImage(Consumer<File> onResult) {
-        File dir = new File(System.getProperty("user.home"));
-        String lastPath = CameraMod.CLIENT_CONFIG.lastImagePath.get();
-        if (!lastPath.isEmpty()) {
-            File last = new File(lastPath);
-            if (last.exists()) {
-                dir = last;
-            }
+    private static BufferedImage readBoundedImage(ImageInputStream input) throws IOException {
+        if (input == null) {
+            throw new IOException("Failed to open image input");
         }
 
-        ImageFileChooser.open(dir, image -> {
-            if (!image.exists() || image.isDirectory()) {
-                return;
-            }
-            CameraMod.CLIENT_CONFIG.lastImagePath.set(image.getParent());
-            CameraMod.CLIENT_CONFIG.save();
-            onResult.accept(image);
-        });
-    }
+        Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+        if (!readers.hasNext()) {
+            throw new IOException("Unsupported or invalid image");
+        }
 
-    public static boolean isFileChooserOpen() {
-        return ImageFileChooser.isOpen();
+        ImageReader reader = readers.next();
+        try {
+            reader.setInput(input, true, true);
+            int width = reader.getWidth(0);
+            int height = reader.getHeight(0);
+            if (width <= 0 || height <= 0 || width > MAX_IMAGE_SIZE || height > MAX_IMAGE_SIZE
+                    || (long) width * height > (long) MAX_IMAGE_SIZE * MAX_IMAGE_SIZE) {
+                throw new IOException("Image dimensions exceed maximum of " + MAX_IMAGE_SIZE + "x" + MAX_IMAGE_SIZE);
+            }
+
+            BufferedImage image = reader.read(0);
+            if (image == null) {
+                throw new IOException("Failed to decode image");
+            }
+            return image;
+        } finally {
+            reader.dispose();
+        }
     }
 
 }

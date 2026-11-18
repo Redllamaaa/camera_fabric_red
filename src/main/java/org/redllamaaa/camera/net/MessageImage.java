@@ -3,18 +3,12 @@ package org.redllamaaa.camera.net;
 
 import io.netty.handler.codec.DecoderException;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import org.redllamaaa.camera.CameraMod;
-import org.redllamaaa.camera.ImageTools;
-import org.redllamaaa.camera.TextureCache;
 
-import java.awt.image.BufferedImage;
-import java.io.IOException;
 import java.util.UUID;
 
 public record MessageImage(UUID uuid, byte[] image) implements CustomPacketPayload {
@@ -56,19 +50,7 @@ public record MessageImage(UUID uuid, byte[] image) implements CustomPacketPaylo
         return TYPE;
     }
 
-    public static void register() {
+    public static void registerType() {
         PayloadTypeRegistry.clientboundPlay().register(TYPE, CODEC);
-
-        ClientPlayNetworking.registerGlobalReceiver(TYPE, (payload, context) -> {
-            try {
-                BufferedImage img = ImageTools.fromBytes(payload.image());
-
-                Minecraft.getInstance().execute(
-                        () -> TextureCache.instance().addImage(payload.uuid(), img)
-                );
-            } catch (IOException e) {
-                CameraMod.LOGGER.error("Failed to decode received image {}", payload.uuid(), e);
-            }
-        });
     }
 }

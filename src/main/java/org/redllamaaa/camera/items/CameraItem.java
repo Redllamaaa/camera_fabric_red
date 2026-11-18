@@ -1,6 +1,6 @@
 package org.redllamaaa.camera.items;
 
-import org.redllamaaa.camera.CameraClientMod;
+import org.redllamaaa.camera.ClientHooks;
 import org.redllamaaa.camera.CameraMod;
 import org.redllamaaa.camera.ModSounds;
 import org.redllamaaa.camera.net.MessageTakeImage;
@@ -39,7 +39,7 @@ public class CameraItem extends Item {
 
         if (player.isShiftKeyDown() && !isActive(stack)) {
             if (level.isClientSide()) {
-                CameraClientMod.openCameraScreen(
+                ClientHooks.openCamera(
                         stack.get(CameraMod.SHADER_DATA_COMPONENT)
                 );
             }
@@ -59,8 +59,8 @@ public class CameraItem extends Item {
             UUID uuid = UUID.randomUUID();
             if (!CameraMod.PACKET_MANAGER.authorizeUpload(serverPlayer, uuid)) {
                 player.sendOverlayMessage(Component.translatable("message.image_upload_busy"));
-            } else if (consumePaper(player)) {
-                CameraMod.PACKET_MANAGER.recordImageTaken(player.getUUID());
+            } else if (hasPaper(player)) {
+                CameraMod.PACKET_MANAGER.recordImageTaken(serverPlayer);
                 level.playSound(
                         null,
                         player.blockPosition(),
@@ -70,7 +70,8 @@ public class CameraItem extends Item {
                         1.0F
                 );
 
-                MessageTakeImage.sendToPlayer(serverPlayer, uuid);
+                MessageTakeImage.sendToPlayer(serverPlayer, uuid,
+                        stack.getOrDefault(CameraMod.SHADER_DATA_COMPONENT, "none"));
 
                 setActive(stack, false);
             } else {
@@ -97,18 +98,12 @@ public class CameraItem extends Item {
             return true;
         }
 
-        int amountNeeded = CameraMod.SERVER_CONFIG.cameraConsumeItemAmount.get();
-        List<ItemStack> consumeStacks = findPaper(player);
-
-        int count = 0;
-
-        for (ItemStack stack : consumeStacks) {
-            count += stack.getCount();
-        }
-
-        if (count < amountNeeded) {
+        if (!hasPaper(player)) {
             return false;
         }
+
+        int amountNeeded = CameraMod.SERVER_CONFIG.cameraConsumeItemAmount.get();
+        List<ItemStack> consumeStacks = findPaper(player);
 
         for (ItemStack stack : consumeStacks) {
             if (amountNeeded <= 0) {
@@ -121,6 +116,18 @@ public class CameraItem extends Item {
         }
 
         return true;
+    }
+
+    public static boolean hasPaper(Player player) {
+        if (player.getAbilities().instabuild) {
+            return true;
+        }
+
+        int count = 0;
+        for (ItemStack stack : findPaper(player)) {
+            count += stack.getCount();
+        }
+        return count >= CameraMod.SERVER_CONFIG.cameraConsumeItemAmount.get();
     }
 
     private static List<ItemStack> findPaper(Player player) {

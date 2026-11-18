@@ -23,8 +23,6 @@ public class ServerEvents {
                     continue;
                 }
 
-                disableCamera(player.getInventory().getSelectedItem());
-
                 for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
                     disableCamera(player.getInventory().getItem(i));
                 }

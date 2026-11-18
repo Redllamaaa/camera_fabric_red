@@ -1,16 +1,12 @@
 
 package org.redllamaaa.camera.net;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import org.redllamaaa.camera.CameraMod;
-import org.redllamaaa.camera.TextureCache;
-
-import java.awt.image.BufferedImage;
 import java.util.UUID;
 
 public record MessageImageUnavailable(UUID imgUUID) implements CustomPacketPayload {
@@ -33,12 +29,6 @@ public record MessageImageUnavailable(UUID imgUUID) implements CustomPacketPaylo
 
     public static void register() {
         PayloadTypeRegistry.clientboundPlay().register(TYPE, CODEC);
-
-        ClientPlayNetworking.registerGlobalReceiver(TYPE, (payload, context) -> {
-            TextureCache.instance().addImage(
-                    payload.imgUUID(),
-                    new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB)
-            );
-        });
     }
+
 }

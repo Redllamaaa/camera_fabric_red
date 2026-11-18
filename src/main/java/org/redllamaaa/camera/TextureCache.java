@@ -33,7 +33,7 @@ public class TextureCache {
         }
 
         Identifier resourceLocation = CameraMod.id("texures/camera/" + uuid.toString());
-        CameraTextureObject cameraTextureObject = new CameraTextureObject(resourceLocation::toString, ImageTools.toNativeImage(image));
+        CameraTextureObject cameraTextureObject = new CameraTextureObject(resourceLocation::toString, ClientImageTools.toNativeImage(image));
         clientImageCache.put(uuid, cameraTextureObject);
         clientResourceCache.put(uuid, resourceLocation);
         Minecraft.getInstance().getEntityRenderDispatcher().textureManager.register(resourceLocation, cameraTextureObject);

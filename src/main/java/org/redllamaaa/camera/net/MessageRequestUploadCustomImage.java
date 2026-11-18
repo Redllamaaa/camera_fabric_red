@@ -46,8 +46,8 @@ public record MessageRequestUploadCustomImage(UUID uuid) implements CustomPacket
             } else {
                 if (!CameraMod.PACKET_MANAGER.authorizeUpload(sender, payload.uuid())) {
                     sender.sendOverlayMessage(Component.translatable("message.image_upload_busy"));
-                } else if (CameraItem.consumePaper(sender)) {
-                    CameraMod.PACKET_MANAGER.recordImageTaken(sender.getUUID());
+                } else if (CameraItem.hasPaper(sender)) {
+                    CameraMod.PACKET_MANAGER.recordImageTaken(sender);
                     context.responseSender().sendPacket(
                             new MessageUploadCustomImage(payload.uuid())
                     );

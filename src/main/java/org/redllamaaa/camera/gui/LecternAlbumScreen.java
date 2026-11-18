@@ -103,6 +103,7 @@ public class LecternAlbumScreen extends AlbumScreen {
 
     private void updateContents() {
         images = CameraMod.ALBUM.getImages(albumContainer.getAlbum());
+        imageNames = CameraMod.ALBUM.getImageNames(albumContainer.getAlbum());
     }
 
     private void updatePage() {

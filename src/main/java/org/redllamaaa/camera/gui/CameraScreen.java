@@ -1,6 +1,7 @@
 package org.redllamaaa.camera.gui;
 
 import org.redllamaaa.camera.ClientImageUploadManager;
+import org.redllamaaa.camera.ClientImageTools;
 import org.redllamaaa.camera.ImageTools;
 import org.redllamaaa.camera.CameraMod;
 import org.redllamaaa.camera.CameraClientMod;
@@ -101,7 +102,7 @@ public class CameraScreen extends ScreenBase<AbstractContainerMenu> {
         if (CameraClientMod.serverAllowsImageUpload) {
             upload = addRenderableWidget(Button.builder(
                     Component.translatable("button.camera.upload"),
-                    button -> ImageTools.chooseImage(file -> {
+                    button -> ClientImageTools.chooseImage(file -> {
                         try {
                             UUID uuid = UUID.randomUUID();
                             BufferedImage image = ImageTools.loadImage(file);
@@ -131,7 +132,7 @@ public class CameraScreen extends ScreenBase<AbstractContainerMenu> {
         super.containerTick();
 
         if (upload != null) {
-            upload.active = !ImageTools.isFileChooserOpen();
+            upload.active = !ClientImageTools.isFileChooserOpen();
         }
     }
 

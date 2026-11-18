@@ -19,6 +19,8 @@ import java.util.UUID;
 public record MessageResizeFrame(UUID uuid, Direction direction, boolean larger)
         implements CustomPacketPayload {
 
+    private static final double MAX_RESIZE_DISTANCE_SQUARED = 36.0D;
+
     public static final Type<MessageResizeFrame> TYPE = new Type<>(
             CameraMod.id("resize_frame")
     );
@@ -56,18 +58,15 @@ public record MessageResizeFrame(UUID uuid, Direction direction, boolean larger)
 
         ServerPlayNetworking.registerGlobalReceiver(TYPE, (payload, context) -> {
             ServerPlayer sender = context.player();
-
-            if (!sender.getAbilities().mayBuild) {
-                return;
-            }
-
             if (!(sender.level() instanceof ServerLevel serverLevel)) {
                 return;
             }
 
             Entity entity = serverLevel.getEntity(payload.uuid());
 
-            if (entity instanceof ImageEntity image) {
+            if (entity instanceof ImageEntity image
+                    && image.canModify(sender)
+                    && sender.distanceToSqr(image) <= MAX_RESIZE_DISTANCE_SQUARED) {
                 image.resize(payload.direction(), payload.larger());
             }
         });
