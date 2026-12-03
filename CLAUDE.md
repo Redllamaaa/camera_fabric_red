@@ -24,7 +24,7 @@ There are no tests.
 ## Build notes
 
 - Minecraft 26.3 is unobfuscated: dependencies use plain `implementation`/`compileOnly`/`runtimeOnly`, not Loom's `mod*` configurations. Mojang names are used throughout (`yarn_mappings` in gradle.properties is unused).
-- JEI and Jade are `compileOnly` optional integrations (`integration/jei`, `integration/waila`); YACL is a hard dependency.
+- JEI, Jade and Mod Menu are optional integrations (`integration/jei`, `integration/waila`, `integration/modmenu`); YACL is a hard dependency.
 
 ## Architecture
 
@@ -46,9 +46,9 @@ Custom image upload (`MessageRequestUploadCustomImage` → `MessageUploadCustomI
 `PacketManager` is a security boundary (per-player upload limits, ownership, timeouts, max size). Keep its checks intact when changing the upload path.
 
 **Config.**
-- Server: `ServerConfig` → `config/camera_fabric_red.json`, a hand-rolled Gson loader with dotted keys. To add a setting: add a `ConfigValue` field and a matching `read`/`write` line. Ops edit it in-game via `/camera config` (YACL screen `CameraConfigScreen`, synced by `ConfigNetworking`/`ConfigSyncPayload`); clients get `allowImageUpload` on join.
+- Server: `ServerConfig` → `config/camera_fabric_red.json`, a hand-rolled Gson loader with dotted keys. To add a setting: add a `ConfigValue` field and a matching `read`/`write` line. Ops edit it in-game via `/camera config` (YACL screen `CameraConfigScreen`, synced by `ConfigNetworking`/`ConfigSyncPayload`); clients get `allowImageUpload` on join. Mod Menu's button edits the local file directly from the main menu or singleplayer (`ConfigNetworking.apply`), and on a remote server runs `/camera config`.
 - Client: `ClientConfig` → `config/camera_fabric-client.properties` (only the last image path).
 
 **Mixins** (`camera_fabric.mixins.json`): `LecternTileEntityMixin` (albums on lecterns, plus `data/minecraft/tags/item/lectern_books.json`) and client-only `CameraFovMixin` (zoom) and `GameRendererMixin` (filters).
 
-`org.redllamaaa.util` is down to `ScreenBase` and `config/ConfigValue`. Prefer vanilla helpers (`ByteBufCodecs`, `ARGB`) over adding new ones there.
+`org.redllamaaa.util` only holds `config/ConfigValue`. GUI screens that hold no items extend plain `Screen`, not `AbstractContainerScreen`. Prefer vanilla helpers (`ByteBufCodecs`, `ARGB`) over adding new ones there.

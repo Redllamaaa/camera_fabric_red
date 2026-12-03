@@ -13,13 +13,22 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.redllamaaa.camera.net.ConfigSyncPayload;
 
+import java.util.function.Consumer;
+
 public final class CameraConfigScreen {
     private static final Draft DRAFT = new Draft();
 
     private CameraConfigScreen() {
     }
 
+    /** Opens the screen with values from the server; saving sends them back for the server to check and apply. */
     public static void open(ConfigSyncPayload.Values config) {
+        Minecraft minecraft = Minecraft.getInstance();
+        minecraft.gui.setScreen(create(minecraft.gui.screen(), config,
+                values -> ClientPlayNetworking.send(new ConfigSyncPayload.Update(values))));
+    }
+
+    public static Screen create(Screen parent, ConfigSyncPayload.Values config, Consumer<ConfigSyncPayload.Values> onSave) {
         DRAFT.imageCooldown = config.imageCooldown();
         DRAFT.cameraConsumeItemAmount = config.cameraConsumeItemAmount();
         DRAFT.maxImageSize = config.maxImageSize();
@@ -29,13 +38,6 @@ public final class CameraConfigScreen {
         DRAFT.advancedImageData = config.advancedImageData();
         DRAFT.advancedDataMaxEntities = config.advancedDataMaxEntities();
 
-        Minecraft minecraft = Minecraft.getInstance();
-        Screen parent = minecraft.gui.screen();
-
-        minecraft.gui.setScreen(createScreen(parent));
-    }
-
-    private static Screen createScreen(Screen parent) {
         return YetAnotherConfigLib.createBuilder()
                 .title(Component.literal("Camera Mod Server Settings"))
                 .category(ConfigCategory.createBuilder()
@@ -115,7 +117,7 @@ public final class CameraConfigScreen {
                                 .controller(option -> IntegerFieldControllerBuilder.create(option))
                                 .build())
                         .build())
-                .save(() -> ClientPlayNetworking.send(new ConfigSyncPayload.Update(new ConfigSyncPayload.Values(
+                .save(() -> onSave.accept(new ConfigSyncPayload.Values(
                         DRAFT.imageCooldown,
                         DRAFT.cameraConsumeItemAmount,
                         DRAFT.maxImageSize,
@@ -124,7 +126,7 @@ public final class CameraConfigScreen {
                         DRAFT.frameOnlyOwnerModify,
                         DRAFT.advancedImageData,
                         DRAFT.advancedDataMaxEntities
-                ))))
+                )))
                 .build()
                 .generateScreen(parent);
     }

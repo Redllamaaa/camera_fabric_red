@@ -14,8 +14,6 @@ import net.minecraft.world.item.ItemStack;
 
 public class LecternAlbumScreen extends AlbumScreen {
 
-    private final AlbumContainer albumContainer;
-
     private final ContainerListener listener = new ContainerListener() {
         @Override
         public void slotChanged(
@@ -44,18 +42,13 @@ public class LecternAlbumScreen extends AlbumScreen {
             Component titleIn
     ) {
         super(albumContainer, inv, titleIn);
-        this.albumContainer = albumContainer;
     }
 
-    @Override
-    public AlbumContainer getMenu() {
-        return this.albumContainer;
-    }
 
     @Override
     protected void init() {
         super.init();
-        albumContainer.addSlotListener(listener);
+        menu.addSlotListener(listener);
 
         if (minecraft.player != null && minecraft.player.mayBuild()) {
             addRenderableWidget(Button.builder(
@@ -73,7 +66,7 @@ public class LecternAlbumScreen extends AlbumScreen {
     @Override
     public void onClose() {
         super.onClose();
-        albumContainer.removeSlotListener(listener);
+        menu.removeSlotListener(listener);
     }
 
     @Override
@@ -102,11 +95,11 @@ public class LecternAlbumScreen extends AlbumScreen {
     }
 
     private void updateContents() {
-        images = CameraMod.ALBUM.getImages(albumContainer.getAlbum());
-        imageNames = CameraMod.ALBUM.getImageNames(albumContainer.getAlbum());
+        images = CameraMod.ALBUM.getImages(menu.getAlbum());
+        imageNames = CameraMod.ALBUM.getImageNames(menu.getAlbum());
     }
 
     private void updatePage() {
-        setIndex(albumContainer.getPage());
+        setIndex(menu.getPage());
     }
 }

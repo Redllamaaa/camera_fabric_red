@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 import org.redllamaaa.camera.CameraMod;
@@ -46,31 +47,7 @@ public final class ConfigNetworking {
                         return;
                     }
 
-                    var values = payload.values();
-                    var config = CameraMod.SERVER_CONFIG;
-
-                    config.imageCooldown.set(Math.clamp(values.imageCooldown(), 100, Integer.MAX_VALUE));
-                    config.cameraConsumeItemAmount.set(
-                            Math.clamp(values.cameraConsumeItemAmount(), 1, Short.MAX_VALUE)
-                    );
-                    config.maxImageSize.set(Math.clamp(values.maxImageSize(), 50_000, 1_000_000));
-                    config.imageCompression.set(
-                            Double.isFinite(values.imageCompression())
-                                    ? Math.clamp(values.imageCompression(), 0.1D, 1.0D)
-                                    : 0.5D
-                    );
-                    config.allowImageUpload.set(values.allowImageUpload());
-                    config.frameOnlyOwnerModify.set(values.frameOnlyOwnerModify());
-                    config.advancedImageData.set(values.advancedImageData());
-                    config.advancedDataMaxEntities.set(
-                            Math.clamp(values.advancedDataMaxEntities(), 1, 128)
-                    );
-
-                    config.save();
-
-                    ConfigSyncPayload.Settings settings = createSettingsPayload();
-                    PlayerLookup.all(player.level().getServer())
-                            .forEach(onlinePlayer -> ServerPlayNetworking.send(onlinePlayer, settings));
+                    apply(player.level().getServer(), payload.values());
 
                     player.sendSystemMessage(Component.literal("Camera settings saved."));
                     ServerPlayNetworking.send(player, createOpenPayload());
@@ -93,10 +70,39 @@ public final class ConfigNetworking {
         );
     }
 
-    private static ConfigSyncPayload.Open createOpenPayload() {
+    /** Clamps and saves the values, then syncs the client-visible settings to everyone on {@code server} (nullable). */
+    public static void apply(MinecraftServer server, ConfigSyncPayload.Values values) {
         var config = CameraMod.SERVER_CONFIG;
 
-        return new ConfigSyncPayload.Open(new ConfigSyncPayload.Values(
+        config.imageCooldown.set(Math.clamp(values.imageCooldown(), 100, Integer.MAX_VALUE));
+        config.cameraConsumeItemAmount.set(Math.clamp(values.cameraConsumeItemAmount(), 1, Short.MAX_VALUE));
+        config.maxImageSize.set(Math.clamp(values.maxImageSize(), 50_000, 1_000_000));
+        config.imageCompression.set(
+                Double.isFinite(values.imageCompression())
+                        ? Math.clamp(values.imageCompression(), 0.1D, 1.0D)
+                        : 0.5D
+        );
+        config.allowImageUpload.set(values.allowImageUpload());
+        config.frameOnlyOwnerModify.set(values.frameOnlyOwnerModify());
+        config.advancedImageData.set(values.advancedImageData());
+        config.advancedDataMaxEntities.set(Math.clamp(values.advancedDataMaxEntities(), 1, 128));
+
+        config.save();
+
+        if (server != null) {
+            ConfigSyncPayload.Settings settings = createSettingsPayload();
+            PlayerLookup.all(server).forEach(player -> ServerPlayNetworking.send(player, settings));
+        }
+    }
+
+    private static ConfigSyncPayload.Open createOpenPayload() {
+        return new ConfigSyncPayload.Open(currentValues());
+    }
+
+    public static ConfigSyncPayload.Values currentValues() {
+        var config = CameraMod.SERVER_CONFIG;
+
+        return new ConfigSyncPayload.Values(
                 config.imageCooldown.get(),
                 config.cameraConsumeItemAmount.get(),
                 config.maxImageSize.get(),
@@ -105,7 +111,7 @@ public final class ConfigNetworking {
                 config.frameOnlyOwnerModify.get(),
                 config.advancedImageData.get(),
                 config.advancedDataMaxEntities.get()
-        ));
+        );
     }
 
     private static ConfigSyncPayload.Settings createSettingsPayload() {

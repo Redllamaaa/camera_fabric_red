@@ -1,29 +1,29 @@
 package org.redllamaaa.camera.gui;
 
 import org.redllamaaa.camera.CameraMod;
-import org.redllamaaa.util.ScreenBase;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
-public class AlbumInventoryScreen extends ScreenBase<AlbumInventoryContainer> {
+public class AlbumInventoryScreen extends AbstractContainerScreen<AlbumInventoryContainer> {
 
-    public static final Identifier DEFAULT_IMAGE = CameraMod.id("textures/gui/album.png");
-
-    private Inventory playerInventory;
+    private static final Identifier TEXTURE = CameraMod.id("textures/gui/album.png");
 
     public AlbumInventoryScreen(AlbumInventoryContainer albumInventory, Inventory playerInventory, Component name) {
-        super(DEFAULT_IMAGE, albumInventory, playerInventory, name, 176, 222);
-
-        this.playerInventory = playerInventory;
+        super(albumInventory, playerInventory, name, 176, 222);
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor guiGraphics, int x, int y) {
-        super.extractLabels(guiGraphics, x, y);
-        guiGraphics.text(font, getTitle().getVisualOrderText(), 8, 6, FONT_COLOR, false);
-        guiGraphics.text(font, playerInventory.getDisplayName().getVisualOrderText(), 8, imageHeight - 96 + 2, FONT_COLOR, false);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
+        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
+        extractTooltip(guiGraphics, mouseX, mouseY);
     }
 
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
+    }
 }

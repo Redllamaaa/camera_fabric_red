@@ -28,7 +28,7 @@ import java.util.UUID;
 
 public class ImageRenderer extends EntityRenderer<ImageEntity, ImageEntityRenderState> {
 
-    private static final Identifier DEFAULT_IMAGE = CameraMod.id("textures/images/default_image.png");
+    public static final Identifier DEFAULT_IMAGE = CameraMod.id("textures/images/default_image.png");
     private static final Identifier EMPTY_IMAGE = CameraMod.id("textures/images/empty_image.png");
     private static final Identifier FRAME_SIDE = CameraMod.id("textures/images/frame_side.png");
     private static final Identifier FRAME_BACK = CameraMod.id("textures/images/frame_back.png");

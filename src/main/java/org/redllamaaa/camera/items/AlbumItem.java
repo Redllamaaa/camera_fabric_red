@@ -22,7 +22,6 @@ import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -78,31 +77,28 @@ public class AlbumItem extends Item {
     }
 
     public List<UUID> getImages(ItemStack stack) {
-        if (stack.isEmpty()) {
-            return Collections.emptyList();
-        }
-        List<UUID> images = new ArrayList<>();
-        Container inventory = new AlbumInventory(stack);
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            ItemStack s = inventory.getItem(i);
-            ImageData imageData = ImageData.fromStack(s);
-            if (imageData == null) {
-                continue;
-            }
-            images.add(imageData.getId());
-        }
-        return images;
+        return imageStacks(stack).stream().map(image -> ImageData.fromStack(image).getId()).toList();
     }
 
     public List<String> getImageNames(ItemStack stack) {
-        if (stack.isEmpty()) return Collections.emptyList();
-        List<String> names = new ArrayList<>();
-        Container inventory = new AlbumInventory(stack);
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            ItemStack imageStack = inventory.getItem(i);
-            if (ImageData.fromStack(imageStack) == null) continue;
-            names.add(imageStack.get(DataComponents.CUSTOM_NAME) != null ? imageStack.getHoverName().getString() : "");
+        return imageStacks(stack).stream()
+                .map(image -> image.get(DataComponents.CUSTOM_NAME) != null ? image.getHoverName().getString() : "")
+                .toList();
+    }
+
+    /** The album's slots that hold an image with data, in slot order. */
+    private static List<ItemStack> imageStacks(ItemStack album) {
+        if (album.isEmpty()) {
+            return List.of();
         }
-        return names;
+        Container inventory = new AlbumInventory(album);
+        List<ItemStack> images = new ArrayList<>();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack image = inventory.getItem(i);
+            if (ImageData.fromStack(image) != null) {
+                images.add(image);
+            }
+        }
+        return images;
     }
 }

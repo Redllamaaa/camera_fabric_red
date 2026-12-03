@@ -122,13 +122,6 @@ public class ImageCloningRecipe extends CustomRecipe {
         return new CraftingResult(imageOut, remaining);
     }
 
-    private static class CraftingResult {
-        public final ItemStack result;
-        public final NonNullList<ItemStack> remaining;
-
-        public CraftingResult(ItemStack result, NonNullList<ItemStack> remaining) {
-            this.result = result;
-            this.remaining = remaining;
-        }
+    private record CraftingResult(ItemStack result, NonNullList<ItemStack> remaining) {
     }
 }

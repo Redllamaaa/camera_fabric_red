@@ -32,15 +32,9 @@
   "shader.oversaturated": "Überbelichtet",
   "shader.blurry": "Unscharf",
   "shader.inverted": "Invertiert",
-  "button.frame.left": "Links",
-  "button.frame.right": "Rechts",
-  "button.frame.up": "Hoch",
-  "button.frame.down": "Runter",
   "key.next_image": "Nächstes Bild",
   "key.previous_image": "Vorheriges Bild",
   "filetype.images": "Bilder",
   "title.choose_image": "Bild auswählen",
-  "sound.camera.take_image": "Eine Kamera, die ein Bild aufnimmt",
-  "jei.camera.take_image": "Bilder aufnehmen",
-  "jei.camera.tooltip.take_image": "Konsumiert %sx %s aus dem Inventar, wenn ein Bild aufgenommen wird"
+  "sound.camera.take_image": "Eine Kamera, die ein Bild aufnimmt"
 }

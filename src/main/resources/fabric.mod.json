@@ -19,6 +19,9 @@
     ],
     "client": [
       "org.redllamaaa.camera.CameraClientMod"
+    ],
+    "modmenu": [
+      "org.redllamaaa.camera.integration.modmenu.ModMenuIntegration"
     ]
   },
   "mixins": [
@@ -32,6 +35,7 @@
   },
   "suggests": {
     "jei": "*",
-    "jade": "*"
+    "jade": "*",
+    "modmenu": "*"
   }
 }

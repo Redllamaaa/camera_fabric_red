@@ -2,99 +2,63 @@ package org.redllamaaa.camera.gui;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import org.redllamaaa.camera.ImageData;
-import org.redllamaaa.camera.CameraMod;
 import org.redllamaaa.camera.TextureCache;
-import net.minecraft.client.Minecraft;
+import org.redllamaaa.camera.entities.ImageRenderer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 
 import org.jetbrains.annotations.Nullable;
 import java.util.UUID;
 
-public class ImageScreen extends AbstractContainerScreen<AbstractContainerMenu> {
-
-    public static final Identifier DEFAULT_IMAGE = CameraMod.id("textures/images/default_image.png");
+public class ImageScreen extends Screen {
 
     @Nullable
-    private UUID imageID;
+    private final UUID imageID;
 
     public ImageScreen(ItemStack image) {
-        super(new DummyContainer(), Minecraft.getInstance().player.getInventory(), Component.translatable("gui.image.title"));
-
+        super(Component.translatable("gui.image.title"));
         ImageData imageData = ImageData.fromStack(image);
-        if (imageData != null) {
-            imageID = imageData.getId();
-        }
+        imageID = imageData == null ? null : imageData.getId();
     }
 
-    //https://stackoverflow.com/questions/6565703/math-algorithm-fit-image-to-screen-retain-aspect-ratio
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
         extractBlurredBackground(graphics);
-
-        if (imageID == null) {
-            return;
+        if (imageID != null) {
+            drawImage(graphics, width, height, imageID);
         }
-
-        drawImage(graphics, width, height, imageID);
     }
 
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    /** Draws the image as large as fits in 80% of the screen, centred, keeping its aspect ratio. */
     public static void drawImage(GuiGraphicsExtractor guiGraphics, int width, int height, UUID uuid) {
         Identifier location = TextureCache.instance().getImage(uuid);
-        int imageWidth;
-        int imageHeight;
-
-
+        int imageWidth = 12;
+        int imageHeight = 8;
         if (location == null) {
-            location = DEFAULT_IMAGE;
-            imageWidth = 12;
-            imageHeight = 8;
+            location = ImageRenderer.DEFAULT_IMAGE;
         } else {
             NativeImage image = TextureCache.instance().getNativeImage(uuid);
             imageWidth = image.getWidth();
             imageHeight = image.getHeight();
         }
 
-        float scale = 0.8F;
-
-        float ws = (float) width * scale;
-        float hs = (float) height * scale;
-
-        float rs = ws / hs;
-        float ri = (float) imageWidth / (float) imageHeight;
-
-        float hnew;
-        float wnew;
-
-        if (rs > ri) {
-            wnew = (float) imageWidth * hs / (float) imageHeight;
-            hnew = hs;
-        } else {
-            wnew = ws;
-            hnew = (float) imageHeight * ws / (float) imageWidth;
-        }
-
-        float top = (hs - hnew) / 2F;
-        float left = (ws - wnew) / 2F;
-
-        left += ((1F - scale) * ws) / 2F;
-        top += ((1F - scale) * hs) / 2F;
-
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, location, (int) left, (int) top, 0F, 0F, (int) wnew, (int) hnew, imageWidth, imageHeight, imageWidth, imageHeight);
-    }
-
-    @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym) {
-
-    }
-
-    @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-
+        float scale = 0.8F * Math.min((float) width / imageWidth, (float) height / imageHeight);
+        int drawWidth = (int) (imageWidth * scale);
+        int drawHeight = (int) (imageHeight * scale);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, location, (width - drawWidth) / 2, (height - drawHeight) / 2,
+                0F, 0F, drawWidth, drawHeight, imageWidth, imageHeight, imageWidth, imageHeight);
     }
 }

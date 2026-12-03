@@ -19,26 +19,18 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumContainer> {
     protected List<UUID> images;
     protected List<String> imageNames;
 
-    public AlbumScreen(AlbumContainer screenContainer, Inventory inv, Component titleIn, List<UUID> images) {
-        this(screenContainer, inv, titleIn, images, new ArrayList<>());
-    }
-
-    public AlbumScreen(AlbumContainer screenContainer, Inventory inv, Component titleIn, List<UUID> images, List<String> names) {
-        super(screenContainer, inv, titleIn);
-        this.images = images;
-        this.imageNames = names;
-    }
-
     public AlbumScreen(AlbumContainer screenContainer, Inventory inv, Component titleIn) {
-        this(screenContainer, inv, titleIn, new ArrayList<>());
-    }
-
-    public AlbumScreen(List<UUID> images) {
-        this(images, new ArrayList<>());
+        this(screenContainer, inv, titleIn, new ArrayList<>(), new ArrayList<>());
     }
 
     public AlbumScreen(List<UUID> images, List<String> names) {
         this(new AlbumContainer(-1), Minecraft.getInstance().player.getInventory(), Component.translatable("gui.album.title"), images, names);
+    }
+
+    private AlbumScreen(AlbumContainer screenContainer, Inventory inv, Component titleIn, List<UUID> images, List<String> names) {
+        super(screenContainer, inv, titleIn);
+        this.images = images;
+        this.imageNames = names;
     }
 
     @Override
@@ -55,13 +47,10 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumContainer> {
         }
         UUID uuid = images.get(index);
         ImageScreen.drawImage(guiGraphics, width, height, uuid);
-        Component count = Component.translatable("gui.album.picture_count", index + 1, images.size());
-        guiGraphics.text(font, count.getVisualOrderText(), (width - font.width(count)) / 2, 12, 0xFFFFFFFF, true);
-        Component hint = Component.translatable("gui.album.scroll_hint");
-        guiGraphics.text(font, hint.getVisualOrderText(), (width - font.width(hint)) / 2, height - 20, 0xFFFFFFFF, true);
+        guiGraphics.centeredText(font, Component.translatable("gui.album.picture_count", index + 1, images.size()), width / 2, 12, 0xFFFFFFFF);
+        guiGraphics.centeredText(font, Component.translatable("gui.album.scroll_hint"), width / 2, height - 20, 0xFFFFFFFF);
         if (index < imageNames.size() && !imageNames.get(index).isBlank()) {
-            Component name = Component.literal(imageNames.get(index));
-            guiGraphics.text(font, name.getVisualOrderText(), (width - font.width(name)) / 2, height - 34, 0xFFFFFFFF, true);
+            guiGraphics.centeredText(font, Component.literal(imageNames.get(index)), width / 2, height - 34, 0xFFFFFFFF);
         }
     }
 
@@ -84,15 +73,10 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumContainer> {
     }
 
     protected void setIndex(int i) {
-        if (index == i) {
+        if (index == i || images.isEmpty()) {
             return;
         }
-        index = i;
-        if (index >= images.size()) {
-            index = 0;
-        } else if (index < 0) {
-            index = images.size() - 1;
-        }
+        index = Math.floorMod(i, images.size());
         playPageTurnSound();
     }
 

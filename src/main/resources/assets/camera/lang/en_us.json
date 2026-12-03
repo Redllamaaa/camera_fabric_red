@@ -34,16 +34,10 @@
   "shader.oversaturated": "Oversaturated",
   "shader.blurry": "Blurry",
   "shader.inverted": "Inverted",
-  "button.frame.left": "Left",
-  "button.frame.right": "Right",
-  "button.frame.up": "Up",
-  "button.frame.down": "Down",
   "key.next_image": "Next Image",
   "key.previous_image": "Previous Image",
   "filetype.images": "Images",
   "title.choose_image": "Choose Image",
   "sound.camera.take_image": "Camera taking an image",
-  "jei.camera.take_image": "Taking an image",
-  "jei.camera.tooltip.take_image": "Consumes %sx %s from your inventory when taking an image",
   "config.jade.plugin_camera.image_frame": "Image Frame"
 }
