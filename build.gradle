@@ -34,6 +34,10 @@ repositories {
         url = "https://maven.blamejared.com"
     }
     maven {
+        name = "TerraformersMC"
+        url = "https://maven.terraformersmc.com/releases"
+    }
+    maven {
         name = "Modrinth Maven"
         url = "https://api.modrinth.com/maven"
     }
@@ -53,6 +57,10 @@ dependencies {
     // Jade is an optional integration; compile against its API without making
     // the mod a required runtime dependency.
     compileOnly("maven.modrinth:jade:26.3.5+fabric")
+
+    // Mod Menu is optional: it only adds a config button to its mod list.
+    compileOnly("com.terraformersmc:modmenu:${project.modmenu_version}")
+    runtimeOnly("com.terraformersmc:modmenu:${project.modmenu_version}")
 }
 
 processResources {
