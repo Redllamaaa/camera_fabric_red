@@ -209,19 +209,7 @@ public class ClientEvents {
     }
 
     public static ItemStack getActiveCamera() {
-        if (mc.player == null) {
-            return ItemStack.EMPTY;
-        }
-
-        for (InteractionHand hand : InteractionHand.values()) {
-            ItemStack stack = mc.player.getItemInHand(hand);
-
-            if (stack.is(CameraMod.CAMERA) && CameraMod.CAMERA.isActive(stack)) {
-                return stack;
-            }
-        }
-
-        return ItemStack.EMPTY;
+        return mc.player == null ? ItemStack.EMPTY : CameraItem.getActiveCamera(mc.player);
     }
 
     /** Post effect for the viewfinder and the photo being taken, or null for none. */

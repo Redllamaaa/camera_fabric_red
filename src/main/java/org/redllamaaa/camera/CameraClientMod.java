@@ -19,7 +19,6 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.special.SpecialModelRenderers;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.redllamaaa.camera.net.MessageImage;
 import org.redllamaaa.camera.net.MessageImageUnavailable;
@@ -118,7 +117,7 @@ public class CameraClientMod implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(
                 ConfigSyncPayload.Open.TYPE,
                 (payload, context) -> context.client().execute(
-                        () -> CameraConfigScreen.open(payload)
+                        () -> CameraConfigScreen.open(payload.values())
                 )
         );
         ClientPlayNetworking.registerGlobalReceiver(

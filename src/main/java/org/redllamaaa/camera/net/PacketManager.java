@@ -18,7 +18,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.util.BitSet;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -30,9 +29,7 @@ public class PacketManager {
     private static final int MAX_UPLOADS_PER_PLAYER = 4;
     private static final long UPLOAD_TIMEOUT_MS = 120_000L;
 
-    private final Map<UUID, UploadBuffer> clientDataMap = new HashMap<>();
-    private final Map<UUID, UUID> uploadOwners = new HashMap<>();
-    private final Map<UUID, Long> uploadStarted = new HashMap<>();
+    private final Map<UUID, UploadBuffer> uploads = new HashMap<>();
     private final Map<UUID, PendingUpload> pendingUploads = new HashMap<>();
 
     private final Map<UUID, BufferedImage> imageCache =
@@ -53,9 +50,9 @@ public class PacketManager {
         long now = System.currentTimeMillis();
         cleanupExpiredUploads(now);
 
-        if (clientDataMap.containsKey(imageId)
+        if (uploads.containsKey(imageId)
                 || pendingUploads.containsKey(imageId)
-                || pendingUploads.size() + clientDataMap.size() >= MAX_ACTIVE_UPLOADS) {
+                || pendingUploads.size() + uploads.size() >= MAX_ACTIVE_UPLOADS) {
             return false;
         }
 
@@ -93,7 +90,8 @@ public class PacketManager {
         int maxSize = CameraMod.SERVER_CONFIG.maxImageSize.get();
         UUID playerId = player.getUUID();
 
-        UUID activeOwner = uploadOwners.get(imageId);
+        UploadBuffer upload = uploads.get(imageId);
+        UUID activeOwner = upload == null ? null : upload.owner;
         PendingUpload pendingUpload = pendingUploads.get(imageId);
         if ((activeOwner != null && !activeOwner.equals(playerId))
                 || (activeOwner == null && pendingUpload != null
@@ -110,8 +108,6 @@ public class PacketManager {
             return;
         }
 
-        UploadBuffer upload = clientDataMap.get(imageId);
-
         if (upload == null) {
             PendingUpload pending = pendingUploads.get(imageId);
             if (pending == null) {
@@ -126,7 +122,7 @@ public class PacketManager {
                 return;
             }
 
-            if (clientDataMap.size() >= MAX_ACTIVE_UPLOADS
+            if (uploads.size() >= MAX_ACTIVE_UPLOADS
                     || countUploads(playerId) >= MAX_UPLOADS_PER_PLAYER) {
                 CameraMod.LOGGER.warn("Rejected image upload: too many active uploads for {}",
                         player.getGameProfile().name());
@@ -134,10 +130,8 @@ public class PacketManager {
             }
 
             pendingUploads.remove(imageId);
-            upload = new UploadBuffer(length);
-            clientDataMap.put(imageId, upload);
-            uploadOwners.put(imageId, playerId);
-            uploadStarted.put(imageId, System.currentTimeMillis());
+            upload = new UploadBuffer(playerId, System.currentTimeMillis(), length);
+            uploads.put(imageId, upload);
         } else if (upload.data.length != length) {
             clearUpload(imageId);
             CameraMod.LOGGER.warn("Rejected conflicting image upload from {}",
@@ -196,15 +190,13 @@ public class PacketManager {
     }
 
     public synchronized BufferedImage completeImage(UUID imageId) {
-        UploadBuffer upload = clientDataMap.get(imageId);
+        UploadBuffer upload = uploads.get(imageId);
 
         if (upload == null || upload.receivedCount != upload.data.length) {
             return null;
         }
 
-        clientDataMap.remove(imageId);
-        uploadOwners.remove(imageId);
-        uploadStarted.remove(imageId);
+        uploads.remove(imageId);
 
         try {
             BufferedImage image = ImageTools.fromBytes(upload.data);
@@ -255,20 +247,8 @@ public class PacketManager {
 
     public synchronized void removePlayer(UUID playerId) {
         cooldowns.remove(playerId);
-
-        Iterator<Map.Entry<UUID, UUID>> iterator = uploadOwners.entrySet().iterator();
-
-        while (iterator.hasNext()) {
-            Map.Entry<UUID, UUID> entry = iterator.next();
-
-            if (entry.getValue().equals(playerId)) {
-                clientDataMap.remove(entry.getKey());
-                uploadStarted.remove(entry.getKey());
-                iterator.remove();
-            }
-        }
-
-        pendingUploads.entrySet().removeIf(entry -> entry.getValue().owner().equals(playerId));
+        uploads.values().removeIf(upload -> upload.owner.equals(playerId));
+        pendingUploads.values().removeIf(pending -> pending.owner().equals(playerId));
     }
 
     private void saveImageAndGiveItem(ServerPlayer player, UUID imageId, BufferedImage image) {
@@ -316,60 +296,34 @@ public class PacketManager {
         });
     }
 
-    private int countUploads(UUID playerId) {
-        int count = 0;
-
-        for (UUID owner : uploadOwners.values()) {
-            if (owner.equals(playerId)) {
-                count++;
-            }
-        }
-
-        return count;
+    private long countUploads(UUID playerId) {
+        return uploads.values().stream().filter(upload -> upload.owner.equals(playerId)).count();
     }
 
-    private int countPendingUploads(UUID playerId) {
-        int count = 0;
-
-        for (PendingUpload pending : pendingUploads.values()) {
-            if (pending.owner().equals(playerId)) {
-                count++;
-            }
-        }
-
-        return count;
+    private long countPendingUploads(UUID playerId) {
+        return pendingUploads.values().stream().filter(pending -> pending.owner().equals(playerId)).count();
     }
 
     private void clearUpload(UUID imageId) {
-        clientDataMap.remove(imageId);
-        uploadOwners.remove(imageId);
-        uploadStarted.remove(imageId);
+        uploads.remove(imageId);
         pendingUploads.remove(imageId);
     }
 
     private void cleanupExpiredUploads(long now) {
-        pendingUploads.entrySet().removeIf(entry -> now - entry.getValue().startedAt() > UPLOAD_TIMEOUT_MS);
-
-        Iterator<Map.Entry<UUID, Long>> iterator = uploadStarted.entrySet().iterator();
-
-        while (iterator.hasNext()) {
-            Map.Entry<UUID, Long> entry = iterator.next();
-
-            if (now - entry.getValue() > UPLOAD_TIMEOUT_MS) {
-                UUID imageId = entry.getKey();
-                clientDataMap.remove(imageId);
-                uploadOwners.remove(imageId);
-                iterator.remove();
-            }
-        }
+        pendingUploads.values().removeIf(pending -> now - pending.startedAt() > UPLOAD_TIMEOUT_MS);
+        uploads.values().removeIf(upload -> now - upload.startedAt > UPLOAD_TIMEOUT_MS);
     }
 
     private static final class UploadBuffer {
+        private final UUID owner;
+        private final long startedAt;
         private final byte[] data;
         private final BitSet received;
         private int receivedCount;
 
-        private UploadBuffer(int length) {
+        private UploadBuffer(UUID owner, long startedAt, int length) {
+            this.owner = owner;
+            this.startedAt = startedAt;
             this.data = new byte[length];
             this.received = new BitSet(length);
         }

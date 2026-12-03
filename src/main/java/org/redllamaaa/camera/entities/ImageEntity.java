@@ -30,6 +30,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.Mth;
 
 import org.jetbrains.annotations.Nullable;
 import java.util.Optional;
@@ -54,19 +55,6 @@ public class ImageEntity extends Entity {
     public ImageEntity(EntityType<? extends ImageEntity> type, Level world) {
         super(type, world);
         setBoundingBox(NULL_AABB);
-    }
-
-    public ImageEntity(Level world) {
-        this(CameraMod.IMAGE_ENTITY_TYPE, world);
-    }
-
-    public ImageEntity(Level world, double x, double y, double z) {
-        this(CameraMod.IMAGE_ENTITY_TYPE, world);
-        setPos(x, y, z);
-        setDeltaMovement(Vec3.ZERO);
-        this.xo = x;
-        this.yo = y;
-        this.zo = z;
     }
 
     @Override
@@ -210,17 +198,8 @@ public class ImageEntity extends Entity {
     }
 
     private Direction getResizeOffset() {
-        switch (getFacing()) {
-            case EAST:
-            default:
-                return Direction.SOUTH;
-            case WEST:
-                return Direction.NORTH;
-            case NORTH:
-                return Direction.EAST;
-            case SOUTH:
-                return Direction.WEST;
-        }
+        Direction facing = getFacing();
+        return facing.getAxis().isHorizontal() ? facing.getClockWise() : Direction.SOUTH;
     }
 
     @Nullable
@@ -346,22 +325,14 @@ public class ImageEntity extends Entity {
     }
 
     public boolean setFrameWidth(int width) {
-        if (width <= 0) {
-            width = 1;
-        } else if (width > MAX_WIDTH) {
-            width = MAX_WIDTH;
-        }
+        width = Mth.clamp(width, 1, MAX_WIDTH);
         int oldWidth = getFrameWidth();
         entityData.set(WIDTH, width);
         return oldWidth != width;
     }
 
     public boolean setFrameHeight(int height) {
-        if (height <= 0) {
-            height = 1;
-        } else if (height > MAX_HEIGHT) {
-            height = MAX_HEIGHT;
-        }
+        height = Mth.clamp(height, 1, MAX_HEIGHT);
         int oldHeight = getFrameHeight();
         entityData.set(HEIGHT, height);
         return oldHeight != height;

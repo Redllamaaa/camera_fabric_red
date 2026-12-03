@@ -8,7 +8,7 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionHand;
+import org.redllamaaa.camera.items.CameraItem;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -31,27 +31,11 @@ public class ServerEvents {
         });
 
         UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
-            for (InteractionHand interactionHand : InteractionHand.values()) {
-                ItemStack stack = player.getItemInHand(interactionHand);
-
-                if (stack.is(CameraMod.CAMERA) && CameraMod.CAMERA.isActive(stack)) {
-                    return InteractionResult.FAIL;
-                }
-            }
-
-            return InteractionResult.PASS;
+            return CameraItem.getActiveCamera(player).isEmpty() ? InteractionResult.PASS : InteractionResult.FAIL;
         });
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
-            for (InteractionHand interactionHand : InteractionHand.values()) {
-                ItemStack stack = player.getItemInHand(interactionHand);
-
-                if (stack.is(CameraMod.CAMERA) && CameraMod.CAMERA.isActive(stack)) {
-                    return InteractionResult.FAIL;
-                }
-            }
-
-            return InteractionResult.PASS;
+            return CameraItem.getActiveCamera(player).isEmpty() ? InteractionResult.PASS : InteractionResult.FAIL;
         });
 
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
@@ -61,15 +45,7 @@ public class ServerEvents {
                 return true;
             }
 
-            for (InteractionHand hand : InteractionHand.values()) {
-                ItemStack stack = player.getItemInHand(hand);
-
-                if (stack.is(CameraMod.CAMERA) && CameraMod.CAMERA.isActive(stack)) {
-                    return false;
-                }
-            }
-
-            return true;
+            return CameraItem.getActiveCamera(player).isEmpty();
         });
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->

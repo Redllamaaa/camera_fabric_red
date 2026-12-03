@@ -8,7 +8,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Inventory;
-import org.redllamaaa.camera.CameraMod;
 
 import java.util.ArrayList;
 import java.util.List;

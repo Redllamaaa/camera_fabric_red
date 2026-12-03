@@ -1,7 +1,6 @@
 package org.redllamaaa.camera;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.core.Registry;
 import org.redllamaaa.camera.CameraMod;

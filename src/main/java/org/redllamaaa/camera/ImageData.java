@@ -3,7 +3,6 @@ package org.redllamaaa.camera;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import org.redllamaaa.camera.items.ImageItem;
-import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.UUIDUtil;
@@ -18,6 +17,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -47,36 +47,16 @@ public class ImageData {
         ).apply(i, ImageData::new);
     });
 
-    public static final StreamCodec<ByteBuf, Optional<Identifier>> OPTIONAL_RESOURCE_LOCATION_STREAM_CODEC = ByteBufCodecs.optional(Identifier.STREAM_CODEC);
-    public static final StreamCodec<ByteBuf, Optional<List<Identifier>>> OPTIONAL_RESOURCE_LOCATION_LIST_STREAM_CODEC = ByteBufCodecs.optional(Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()));
-    public static final StreamCodec<ByteBuf, Optional<ResourceKey<Level>>> OPTIONAL_DIMENSION_STREAM_CODEC = ByteBufCodecs.optional(ResourceKey.streamCodec(Registries.DIMENSION));
-    public static final StreamCodec<ByteBuf, Optional<BlockPos>> OPTIONAL_BLOCK_POS_STREAM_CODEC = ByteBufCodecs.optional(BlockPos.STREAM_CODEC);
-
-    public static final StreamCodec<RegistryFriendlyByteBuf, ImageData> STREAM_CODEC = new StreamCodec<RegistryFriendlyByteBuf, ImageData>() {
-        @Override
-        public ImageData decode(RegistryFriendlyByteBuf buf) {
-            return new ImageData(
-                    UUIDUtil.STREAM_CODEC.decode(buf),
-                    ByteBufCodecs.VAR_LONG.decode(buf),
-                    ByteBufCodecs.STRING_UTF8.decode(buf),
-                    OPTIONAL_RESOURCE_LOCATION_STREAM_CODEC.decode(buf),
-                    OPTIONAL_RESOURCE_LOCATION_LIST_STREAM_CODEC.decode(buf),
-                    OPTIONAL_DIMENSION_STREAM_CODEC.decode(buf),
-                    OPTIONAL_BLOCK_POS_STREAM_CODEC.decode(buf)
-            );
-        }
-
-        @Override
-        public void encode(RegistryFriendlyByteBuf buf, ImageData data) {
-            UUIDUtil.STREAM_CODEC.encode(buf, data.getId());
-            ByteBufCodecs.VAR_LONG.encode(buf, data.getTime());
-            ByteBufCodecs.STRING_UTF8.encode(buf, data.getOwner());
-            OPTIONAL_RESOURCE_LOCATION_STREAM_CODEC.encode(buf, Optional.ofNullable(data.getBiome()));
-            OPTIONAL_RESOURCE_LOCATION_LIST_STREAM_CODEC.encode(buf, Optional.ofNullable(data.getEntities()));
-            OPTIONAL_DIMENSION_STREAM_CODEC.encode(buf, Optional.ofNullable(data.getDimension()));
-            OPTIONAL_BLOCK_POS_STREAM_CODEC.encode(buf, Optional.ofNullable(data.getPosition()));
-        }
-    };
+    public static final StreamCodec<RegistryFriendlyByteBuf, ImageData> STREAM_CODEC = StreamCodec.composite(
+            UUIDUtil.STREAM_CODEC, ImageData::getId,
+            ByteBufCodecs.VAR_LONG, ImageData::getTime,
+            ByteBufCodecs.STRING_UTF8, ImageData::getOwner,
+            ByteBufCodecs.optional(Identifier.STREAM_CODEC), d -> Optional.ofNullable(d.getBiome()),
+            ByteBufCodecs.optional(Identifier.STREAM_CODEC.apply(ByteBufCodecs.list())), d -> Optional.ofNullable(d.getEntities()),
+            ByteBufCodecs.optional(ResourceKey.streamCodec(Registries.DIMENSION)), d -> Optional.ofNullable(d.getDimension()),
+            ByteBufCodecs.optional(BlockPos.STREAM_CODEC), d -> Optional.ofNullable(d.getPosition()),
+            ImageData::new
+    );
 
     private UUID id;
     private long time;
@@ -92,12 +72,6 @@ public class ImageData {
 
     private ImageData() {
 
-    }
-
-    private ImageData(UUID id, long time, String owner) {
-        this.id = id;
-        this.time = time;
-        this.owner = owner;
     }
 
     private ImageData(UUID id, long time, String owner, Optional<Identifier> biome, Optional<List<Identifier>> entities, Optional<ResourceKey<Level>> dimension, Optional<BlockPos> position) {
@@ -179,20 +153,17 @@ public class ImageData {
         Vec3 lookVecToEntity = entityVec.subtract(playerVec).normalize();
         Vec3 lookVec = player.getLookAngle().normalize();
 
-        if (angle(lookVecToEntity, lookVec) > 90D) {
+        if (lookVecToEntity.dot(lookVec) < 0D) {
             return false;
         }
 
         return player.level().clip(new ClipContext(playerVec, entityVec, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS;
     }
 
-    private static double angle(Vec3 vec1, Vec3 vec2) {
-        return Math.toDegrees(Math.acos(vec1.dot(vec2) / (vec1.length() * vec2.length())));
-    }
 
     public static ImageData dummy() {
         ImageData data = new ImageData();
-        data.id = new UUID(0L, 0L);
+        data.id = Util.NIL_UUID;
         data.time = System.currentTimeMillis();
         data.owner = "Steve";
         return data;

@@ -19,7 +19,7 @@ public final class CameraConfigScreen {
     private CameraConfigScreen() {
     }
 
-    public static void open(ConfigSyncPayload.Open config) {
+    public static void open(ConfigSyncPayload.Values config) {
         DRAFT.imageCooldown = config.imageCooldown();
         DRAFT.cameraConsumeItemAmount = config.cameraConsumeItemAmount();
         DRAFT.maxImageSize = config.maxImageSize();
@@ -115,7 +115,7 @@ public final class CameraConfigScreen {
                                 .controller(option -> IntegerFieldControllerBuilder.create(option))
                                 .build())
                         .build())
-                .save(() -> ClientPlayNetworking.send(new ConfigSyncPayload.Update(
+                .save(() -> ClientPlayNetworking.send(new ConfigSyncPayload.Update(new ConfigSyncPayload.Values(
                         DRAFT.imageCooldown,
                         DRAFT.cameraConsumeItemAmount,
                         DRAFT.maxImageSize,
@@ -124,7 +124,7 @@ public final class CameraConfigScreen {
                         DRAFT.frameOnlyOwnerModify,
                         DRAFT.advancedImageData,
                         DRAFT.advancedDataMaxEntities
-                )))
+                ))))
                 .build()
                 .generateScreen(parent);
     }

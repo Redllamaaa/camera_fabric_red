@@ -11,79 +11,52 @@ import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Supplier;
 
 public class TextureCache {
 
-    private Map<UUID, CameraTextureObject> clientImageCache;
-    private Map<UUID, Identifier> clientResourceCache;
-    private Map<UUID, Long> awaitingImages;
+    private static final TextureCache INSTANCE = new TextureCache();
+    private static final long REQUEST_RETRY_MS = 10_000L;
 
-    public static TextureCache instance;
+    private final Map<UUID, DynamicTexture> clientImageCache = new HashMap<>();
+    private final Map<UUID, Long> awaitingImages = new HashMap<>();
 
-    public TextureCache() {
-        clientImageCache = new HashMap<>();
-        clientResourceCache = new HashMap<>();
-        awaitingImages = new HashMap<>();
+    public static TextureCache instance() {
+        return INSTANCE;
+    }
+
+    private static Identifier textureId(UUID uuid) {
+        return CameraMod.id("texures/camera/" + uuid);
     }
 
     public void addImage(UUID uuid, BufferedImage image) {
-        if (awaitingImages.containsKey(uuid)) {
-            awaitingImages.remove(uuid);
-        }
-
-        Identifier resourceLocation = CameraMod.id("texures/camera/" + uuid.toString());
-        CameraTextureObject cameraTextureObject = new CameraTextureObject(resourceLocation::toString, ClientImageTools.toNativeImage(image));
-        clientImageCache.put(uuid, cameraTextureObject);
-        clientResourceCache.put(uuid, resourceLocation);
-        Minecraft.getInstance().getEntityRenderDispatcher().textureManager.register(resourceLocation, cameraTextureObject);
+        awaitingImages.remove(uuid);
+        Identifier id = textureId(uuid);
+        DynamicTexture texture = new DynamicTexture(id::toString, ClientImageTools.toNativeImage(image));
+        clientImageCache.put(uuid, texture);
+        Minecraft.getInstance().getEntityRenderDispatcher().textureManager.register(id, texture);
     }
 
     public Identifier getImage(UUID uuid) {
-        CameraTextureObject cameraTextureObject = clientImageCache.get(uuid);
-
-        if (checkImage(uuid, cameraTextureObject)) {
-            return null;
-        }
-        return clientResourceCache.get(uuid);
-    }
-
-    private boolean checkImage(UUID uuid, CameraTextureObject cameraTextureObject) {
-        if (cameraTextureObject == null) {
-            if (awaitingImages.containsKey(uuid)) {
-                if (awaitingImages.get(uuid).longValue() + 10_000 > System.currentTimeMillis()) {
-                    return true;
-                }
-            }
-            awaitingImages.put(uuid, System.currentTimeMillis());
-            ClientPlayNetworking.send(new MessageRequestImage(uuid));
-
-            return true;
-        }
-        return false;
+        return requestIfMissing(uuid) == null ? null : textureId(uuid);
     }
 
     public NativeImage getNativeImage(UUID uuid) {
-        CameraTextureObject cameraTextureObject = clientImageCache.get(uuid);
-
-        if (checkImage(uuid, cameraTextureObject)) {
-            return null;
-        }
-        return cameraTextureObject.getPixels();
+        DynamicTexture texture = requestIfMissing(uuid);
+        return texture == null ? null : texture.getPixels();
     }
 
-    public static class CameraTextureObject extends DynamicTexture {
-
-        public CameraTextureObject(Supplier<String> stringSupplier, NativeImage image) {
-            super(stringSupplier, image);
+    /** Returns the cached texture, or null after asking the server for it (at most every 10 seconds). */
+    private DynamicTexture requestIfMissing(UUID uuid) {
+        DynamicTexture texture = clientImageCache.get(uuid);
+        if (texture != null) {
+            return texture;
         }
-    }
-
-    public static TextureCache instance() {
-        if (instance == null) {
-            instance = new TextureCache();
+        long now = System.currentTimeMillis();
+        Long requestedAt = awaitingImages.get(uuid);
+        if (requestedAt == null || requestedAt + REQUEST_RETRY_MS <= now) {
+            awaitingImages.put(uuid, now);
+            ClientPlayNetworking.send(new MessageRequestImage(uuid));
         }
-        return instance;
+        return null;
     }
-
 }

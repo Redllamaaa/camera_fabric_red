@@ -147,6 +147,17 @@ public class CameraItem extends Item {
         return stack.is(CameraMod.IMAGE_PAPER);
     }
 
+    /** The active camera in either of the player's hands, or {@link ItemStack#EMPTY}. */
+    public static ItemStack getActiveCamera(Player player) {
+        for (InteractionHand hand : InteractionHand.values()) {
+            ItemStack stack = player.getItemInHand(hand);
+            if (stack.is(CameraMod.CAMERA) && CameraMod.CAMERA.isActive(stack)) {
+                return stack;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
     public boolean isActive(ItemStack stack) {
         return stack.has(CameraMod.ACTIVE_DATA_COMPONENT);
     }

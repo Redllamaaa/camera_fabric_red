@@ -1,6 +1,7 @@
 package org.redllamaaa.camera.net;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import org.redllamaaa.camera.CameraMod;
@@ -12,10 +13,7 @@ public final class ConfigSyncPayload {
     public record Settings(boolean allowImageUpload) implements CustomPacketPayload {
         public static final Type<Settings> TYPE = new Type<>(CameraMod.id("settings_sync"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Settings> CODEC =
-                StreamCodec.of(
-                        (buf, value) -> buf.writeBoolean(value.allowImageUpload()),
-                        buf -> new Settings(buf.readBoolean())
-                );
+                ByteBufCodecs.BOOL.map(Settings::new, Settings::allowImageUpload).cast();
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -23,7 +21,8 @@ public final class ConfigSyncPayload {
         }
     }
 
-    public record Open(
+    /** The editable server settings, sent to the config screen (Open) and back (Update). */
+    public record Values(
             int imageCooldown,
             int cameraConsumeItemAmount,
             int maxImageSize,
@@ -32,31 +31,23 @@ public final class ConfigSyncPayload {
             boolean frameOnlyOwnerModify,
             boolean advancedImageData,
             int advancedDataMaxEntities
-    ) implements CustomPacketPayload {
+    ) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, Values> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Values::imageCooldown,
+                ByteBufCodecs.VAR_INT, Values::cameraConsumeItemAmount,
+                ByteBufCodecs.VAR_INT, Values::maxImageSize,
+                ByteBufCodecs.DOUBLE, Values::imageCompression,
+                ByteBufCodecs.BOOL, Values::allowImageUpload,
+                ByteBufCodecs.BOOL, Values::frameOnlyOwnerModify,
+                ByteBufCodecs.BOOL, Values::advancedImageData,
+                ByteBufCodecs.VAR_INT, Values::advancedDataMaxEntities,
+                Values::new
+        );
+    }
+
+    public record Open(Values values) implements CustomPacketPayload {
         public static final Type<Open> TYPE = new Type<>(CameraMod.id("config_open"));
-
-        public static final StreamCodec<RegistryFriendlyByteBuf, Open> CODEC = StreamCodec.of(
-                (buf, value) -> {
-                    buf.writeVarInt(value.imageCooldown());
-                    buf.writeVarInt(value.cameraConsumeItemAmount());
-                    buf.writeVarInt(value.maxImageSize());
-                    buf.writeDouble(value.imageCompression());
-                    buf.writeBoolean(value.allowImageUpload());
-                    buf.writeBoolean(value.frameOnlyOwnerModify());
-                    buf.writeBoolean(value.advancedImageData());
-                    buf.writeVarInt(value.advancedDataMaxEntities());
-                },
-                buf -> new Open(
-                        buf.readVarInt(),
-                        buf.readVarInt(),
-                        buf.readVarInt(),
-                        buf.readDouble(),
-                        buf.readBoolean(),
-                        buf.readBoolean(),
-                        buf.readBoolean(),
-                        buf.readVarInt()
-                )
-        );
+        public static final StreamCodec<RegistryFriendlyByteBuf, Open> CODEC = Values.CODEC.map(Open::new, Open::values);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -64,40 +55,9 @@ public final class ConfigSyncPayload {
         }
     }
 
-    public record Update(
-            int imageCooldown,
-            int cameraConsumeItemAmount,
-            int maxImageSize,
-            double imageCompression,
-            boolean allowImageUpload,
-            boolean frameOnlyOwnerModify,
-            boolean advancedImageData,
-            int advancedDataMaxEntities
-    ) implements CustomPacketPayload {
+    public record Update(Values values) implements CustomPacketPayload {
         public static final Type<Update> TYPE = new Type<>(CameraMod.id("config_update"));
-
-        public static final StreamCodec<RegistryFriendlyByteBuf, Update> CODEC = StreamCodec.of(
-                (buf, value) -> {
-                    buf.writeVarInt(value.imageCooldown());
-                    buf.writeVarInt(value.cameraConsumeItemAmount());
-                    buf.writeVarInt(value.maxImageSize());
-                    buf.writeDouble(value.imageCompression());
-                    buf.writeBoolean(value.allowImageUpload());
-                    buf.writeBoolean(value.frameOnlyOwnerModify());
-                    buf.writeBoolean(value.advancedImageData());
-                    buf.writeVarInt(value.advancedDataMaxEntities());
-                },
-                buf -> new Update(
-                        buf.readVarInt(),
-                        buf.readVarInt(),
-                        buf.readVarInt(),
-                        buf.readDouble(),
-                        buf.readBoolean(),
-                        buf.readBoolean(),
-                        buf.readBoolean(),
-                        buf.readVarInt()
-                )
-        );
+        public static final StreamCodec<RegistryFriendlyByteBuf, Update> CODEC = Values.CODEC.map(Update::new, Update::values);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {

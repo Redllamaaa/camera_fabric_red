@@ -16,6 +16,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.EntityHitResult;
@@ -34,7 +35,7 @@ public class ImageRenderer extends EntityRenderer<ImageEntity, ImageEntityRender
 
     private static final float THICKNESS = 1F / 16F;
 
-    public static final UUID DEFAULT_IMAGE_UUID = new UUID(0L, 0L);
+    public static final UUID DEFAULT_IMAGE_UUID = Util.NIL_UUID;
 
     private final Minecraft mc;
 
