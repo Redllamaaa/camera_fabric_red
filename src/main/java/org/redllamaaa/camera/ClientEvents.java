@@ -232,6 +232,15 @@ public class ClientEvents {
         return ItemStack.EMPTY;
     }
 
+    /** Post effect for the viewfinder and the photo being taken, or null for none. */
+    public static Identifier getActiveShader() {
+        if (ImageTaker.isTakingImage()) {
+            return Shaders.getShader(ImageTaker.getShader());
+        }
+        ItemStack camera = getActiveCamera();
+        return camera.isEmpty() ? null : Shaders.getShader(camera.getOrDefault(CameraMod.SHADER_DATA_COMPONENT, "none"));
+    }
+
     public static boolean isInCameraMode() {
         return !getActiveCamera().isEmpty() || ImageTaker.isTakingImage();
     }
