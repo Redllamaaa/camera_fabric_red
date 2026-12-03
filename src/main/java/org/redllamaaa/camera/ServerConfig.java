@@ -7,14 +7,13 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.fabricmc.loader.api.FabricLoader;
-import org.redllamaaa.util.config.ConfigBase;
 import org.redllamaaa.util.config.ConfigValue;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-public final class ServerConfig extends ConfigBase {
+public final class ServerConfig {
     private static final Gson GSON = new GsonBuilder()
             .setPrettyPrinting()
             .create();
@@ -51,7 +50,6 @@ public final class ServerConfig extends ConfigBase {
     public synchronized void load() {
         if (!Files.exists(configPath)) {
             save();
-            onLoad();
             return;
         }
 
@@ -74,7 +72,6 @@ public final class ServerConfig extends ConfigBase {
             read(json, "advanced_data.max_entities", advancedDataMaxEntities);
 
             save();
-            onLoad();
         } catch (IOException | RuntimeException e) {
             throw new IllegalStateException(
                     "Failed to load config from " + configPath, e);

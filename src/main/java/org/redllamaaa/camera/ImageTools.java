@@ -1,6 +1,5 @@
 package org.redllamaaa.camera;
 
-import org.redllamaaa.util.CommonUtils;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
 
@@ -84,10 +83,6 @@ public class ImageTools {
         return bufferedImage;
     }
 
-    public static BufferedImage compress(BufferedImage img, float factor) throws IOException {
-        return fromBytes(compressToBytes(img, factor));
-    }
-
     public static byte[] compressToBytes(BufferedImage img, float factor) throws IOException {
         ImageWriter jpgWriter = ImageIO.getImageWritersByFormatName("jpg").next();
         ImageWriteParam jpgWriteParam = jpgWriter.getDefaultWriteParam();
@@ -107,7 +102,7 @@ public class ImageTools {
 
     @Deprecated
     public static File getImageFileLegacy(ServerPlayer playerMP, UUID uuid) {
-        File imageFolder = CommonUtils.getWorldFolder(playerMP.level(), CAMERA_IMAGES);
+        File imageFolder = playerMP.level().getServer().getWorldPath(CAMERA_IMAGES).toFile();
         File image = new File(imageFolder, uuid.toString() + ".jpg");
         if (!image.exists()) {
             image = new File(imageFolder, uuid.toString() + ".png");
@@ -116,14 +111,8 @@ public class ImageTools {
     }
 
     public static File getImageFile(ServerPlayer playerMP, UUID uuid) {
-        File imageFolder = CommonUtils.getWorldFolder(playerMP.level(), CAMERA_IMAGES);
+        File imageFolder = playerMP.level().getServer().getWorldPath(CAMERA_IMAGES).toFile();
         return new File(imageFolder, uuid.toString() + ".jpg");
-    }
-
-    public static void saveImage(ServerPlayer playerMP, UUID uuid, BufferedImage bufferedImage) throws IOException {
-        File image = getImageFile(playerMP, uuid);
-        image.mkdirs();
-        ImageIO.write(bufferedImage, "jpg", image);
     }
 
     public static BufferedImage loadImage(ServerPlayer playerMP, UUID uuid) throws IOException {

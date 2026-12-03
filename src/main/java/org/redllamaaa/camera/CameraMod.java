@@ -171,16 +171,6 @@ public class CameraMod implements ModInitializer {
         MessageImage.registerType();
         MessageImageUnavailable.register();
         MessageUploadCustomImage.register();
-        // TODO: replaces RegisterPayloadHandlersEvent + CommonRegistry.registerMessage.
-        // For each message, register its payload type + codec on the correct side(s), e.g.:
-        //   PayloadTypeRegistry.playC2S().register(MessageTakeImage.TYPE, MessageTakeImage.STREAM_CODEC);
-        //   PayloadTypeRegistry.playS2C().register(MessageImage.TYPE, MessageImage.STREAM_CODEC);
-        // then attach handlers with ServerPlayNetworking.registerGlobalReceiver (server)
-        // and ClientPlayNetworking.registerGlobalReceiver (client, from your ClientModInitializer).
-        //
-        // Messages to port: MessagePartialImage, MessageTakeImage, MessageRequestImage, MessageImage,
-        // MessageImageUnavailable, MessageSetShader, MessageDisableCameraMode, MessageResizeFrame,
-        // MessageRequestUploadCustomImage, MessageUploadCustomImage, MessageAlbumPage, MessageTakeBook
     }
 
     // ---------------------------------------------------------------------

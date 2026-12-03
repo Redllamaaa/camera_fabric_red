@@ -1,14 +1,22 @@
 package org.redllamaaa.camera.gui;
 
 import org.redllamaaa.camera.CameraMod;
-import org.redllamaaa.util.ContainerBase;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
-public class AlbumInventoryContainer extends ContainerBase {
+public class AlbumInventoryContainer extends AbstractContainerMenu {
+
+    private static final int ALBUM_SIZE = 54;
+
+    private final Container albumInventory;
 
     public AlbumInventoryContainer(int id, Container playerInventory, Container albumInventory) {
-        super(CameraMod.ALBUM_INVENTORY_CONTAINER, id, playerInventory, albumInventory);
+        super(CameraMod.ALBUM_INVENTORY_CONTAINER, id);
+        this.albumInventory = albumInventory;
 
         for (int x = 0; x < 6; x++) {
             for (int y = 0; y < 9; y++) {
@@ -16,20 +24,50 @@ public class AlbumInventoryContainer extends ContainerBase {
             }
         }
 
-        addPlayerInventorySlots();
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 140 + row * 18));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            addSlot(new Slot(playerInventory, col, 8 + col * 18, 198));
+        }
     }
 
     public AlbumInventoryContainer(int id, Container playerInventory) {
-        this(id, playerInventory, new SimpleContainer(54));
+        this(id, playerInventory, new SimpleContainer(ALBUM_SIZE));
     }
 
     @Override
-    public int getInventorySize() {
-        return 54;
+    public ItemStack quickMoveStack(Player player, int index) {
+        Slot slot = slots.get(index);
+        if (!slot.hasItem()) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack stack = slot.getItem();
+        ItemStack result = stack.copy();
+        boolean moved = index < ALBUM_SIZE
+                ? moveItemStackTo(stack, ALBUM_SIZE, slots.size(), true)
+                : moveItemStackTo(stack, 0, ALBUM_SIZE, false);
+        if (!moved) {
+            return ItemStack.EMPTY;
+        }
+        if (stack.isEmpty()) {
+            slot.set(ItemStack.EMPTY);
+        } else {
+            slot.setChanged();
+        }
+        return result;
     }
 
     @Override
-    public int getInvOffset() {
-        return 56;
+    public boolean stillValid(Player player) {
+        return albumInventory.stillValid(player);
+    }
+
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        albumInventory.stopOpen(player);
     }
 }

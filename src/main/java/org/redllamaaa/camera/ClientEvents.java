@@ -197,19 +197,11 @@ public class ClientEvents {
         }
     }
 
-    public static float getFOV() {
-        return fov;
-    }
-
     public static float applyCameraZoom(float vanillaFov) {
         if (getActiveCamera().isEmpty() && !ImageTaker.isTakingImage()) {
             return vanillaFov;
         }
         return vanillaFov * fov / MAX_FOV;
-    }
-
-    public static void setFOV(float value) {
-        fov = value;
     }
 
     public static float getFOVPercentage() {

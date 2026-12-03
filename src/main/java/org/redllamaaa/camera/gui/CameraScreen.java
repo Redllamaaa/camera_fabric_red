@@ -8,8 +8,7 @@ import org.redllamaaa.camera.CameraClientMod;
 import org.redllamaaa.camera.Shaders;
 import org.redllamaaa.camera.net.MessageRequestUploadCustomImage;
 import org.redllamaaa.camera.net.MessageSetShader;
-import org.redllamaaa.util.FontColorUtils;
-import org.redllamaaa.util.inventory.ScreenBase;
+import org.redllamaaa.util.ScreenBase;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -164,7 +163,7 @@ public class CameraScreen extends ScreenBase<AbstractContainerMenu> {
                 shaderName.getVisualOrderText(),
                 imageWidth / 2 - shaderWidth / 2,
                 PADDING + font.lineHeight + PADDING + BUTTON_HEIGHT / 2 - font.lineHeight / 2,
-                FontColorUtils.WHITE,
+                0xFFFFFFFF,
                 false
         );
 

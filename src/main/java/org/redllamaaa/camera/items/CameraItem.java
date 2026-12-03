@@ -4,7 +4,6 @@ import org.redllamaaa.camera.ClientHooks;
 import org.redllamaaa.camera.CameraMod;
 import org.redllamaaa.camera.ModSounds;
 import org.redllamaaa.camera.net.MessageTakeImage;
-import org.redllamaaa.util.ItemUtils;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;

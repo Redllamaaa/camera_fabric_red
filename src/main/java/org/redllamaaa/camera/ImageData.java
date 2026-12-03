@@ -3,7 +3,6 @@ package org.redllamaaa.camera;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import org.redllamaaa.camera.items.ImageItem;
-import org.redllamaaa.util.codec.CodecUtils;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -48,10 +47,10 @@ public class ImageData {
         ).apply(i, ImageData::new);
     });
 
-    public static final StreamCodec<ByteBuf, Optional<Identifier>> OPTIONAL_RESOURCE_LOCATION_STREAM_CODEC = CodecUtils.optionalStreamCodecByteBuf(Identifier.STREAM_CODEC);
-    public static final StreamCodec<ByteBuf, Optional<List<Identifier>>> OPTIONAL_RESOURCE_LOCATION_LIST_STREAM_CODEC = CodecUtils.optionalStreamCodecByteBuf(CodecUtils.listStreamCodecByteBuf(Identifier.STREAM_CODEC));
-    public static final StreamCodec<ByteBuf, Optional<ResourceKey<Level>>> OPTIONAL_DIMENSION_STREAM_CODEC = CodecUtils.optionalStreamCodecByteBuf(ResourceKey.streamCodec(Registries.DIMENSION));
-    public static final StreamCodec<ByteBuf, Optional<BlockPos>> OPTIONAL_BLOCK_POS_STREAM_CODEC = CodecUtils.optionalStreamCodecByteBuf(BlockPos.STREAM_CODEC);
+    public static final StreamCodec<ByteBuf, Optional<Identifier>> OPTIONAL_RESOURCE_LOCATION_STREAM_CODEC = ByteBufCodecs.optional(Identifier.STREAM_CODEC);
+    public static final StreamCodec<ByteBuf, Optional<List<Identifier>>> OPTIONAL_RESOURCE_LOCATION_LIST_STREAM_CODEC = ByteBufCodecs.optional(Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()));
+    public static final StreamCodec<ByteBuf, Optional<ResourceKey<Level>>> OPTIONAL_DIMENSION_STREAM_CODEC = ByteBufCodecs.optional(ResourceKey.streamCodec(Registries.DIMENSION));
+    public static final StreamCodec<ByteBuf, Optional<BlockPos>> OPTIONAL_BLOCK_POS_STREAM_CODEC = ByteBufCodecs.optional(BlockPos.STREAM_CODEC);
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ImageData> STREAM_CODEC = new StreamCodec<RegistryFriendlyByteBuf, ImageData>() {
         @Override

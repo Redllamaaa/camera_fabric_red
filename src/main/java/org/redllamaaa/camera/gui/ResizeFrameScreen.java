@@ -4,7 +4,7 @@ package org.redllamaaa.camera.gui;
 import org.redllamaaa.camera.CameraMod;
 import org.redllamaaa.camera.entities.ImageEntity;
 import org.redllamaaa.camera.net.MessageResizeFrame;
-import org.redllamaaa.util.FontColorUtils;
+import net.minecraft.util.ARGB;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -156,7 +156,7 @@ public class ResizeFrameScreen extends AbstractContainerScreen<AbstractContainer
                 title.getVisualOrderText(),
                 imageWidth / 2 - titleWidth / 2,
                 imageHeight / 2 - font.lineHeight - 1,
-                FontColorUtils.getFontColor(TextColor.DARK_GRAY),
+                ARGB.opaque(TextColor.DARK_GRAY.getValue()),
                 false
         );
 
@@ -168,7 +168,7 @@ public class ResizeFrameScreen extends AbstractContainerScreen<AbstractContainer
                 description.getVisualOrderText(),
                 imageWidth / 2 - descriptionWidth / 2,
                 imageHeight / 2 + 1,
-                FontColorUtils.getFontColor(TextColor.GRAY),
+                ARGB.opaque(TextColor.GRAY.getValue()),
                 false
         );
 

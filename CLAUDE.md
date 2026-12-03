@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A Fabric port of henkelmax's Camera Mod (originally NeoForge) for Minecraft **26.3**, Java **25**. Mod id `camera_fabric`, but all game content (items, recipes, assets, payload ids) lives in the `camera` namespace — use `CameraMod.id(...)`, which builds `camera:<path>`. Only the mod icon is under `assets/camera_fabric/`.
 
-Code still carries NeoForge-era names (`LecternTileEntityMixin`, `ContainerBase`, `ScreenBase`, the porting TODO in `CameraMod.registerPayloads`). Payload registration there is already done; the TODO comment is stale.
+Some NeoForge-era names remain (e.g. `LecternTileEntityMixin`).
 
 ## Commands
 
@@ -51,4 +51,4 @@ Custom image upload (`MessageRequestUploadCustomImage` → `MessageUploadCustomI
 
 **Mixins** (`camera_fabric.mixins.json`): `LecternTileEntityMixin` (albums on lecterns, plus `data/minecraft/tags/item/lectern_books.json`) and client-only `CameraFovMixin` (zoom) and `GameRendererMixin` (filters).
 
-`org.redllamaaa.util` holds small shared helpers ported from henkelmax's corelib.
+`org.redllamaaa.util` is down to `ScreenBase` and `config/ConfigValue`. Prefer vanilla helpers (`ByteBufCodecs`, `ARGB`) over adding new ones there.

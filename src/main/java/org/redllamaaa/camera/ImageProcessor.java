@@ -1,8 +1,6 @@
 
 package org.redllamaaa.camera;
 
-import com.mojang.blaze3d.platform.NativeImage;
-
 import org.redllamaaa.camera.net.MessagePartialImage;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -49,13 +47,6 @@ public class ImageProcessor {
     public static void sendScreenshotThreaded(UUID uuid, BufferedImage image) {
         new Thread(
                 () -> sendScreenshot(uuid, image),
-                "ProcessImageThread"
-        ).start();
-    }
-
-    public static void sendScreenshotThreaded(UUID uuid, NativeImage image) {
-        new Thread(
-                () -> sendScreenshot(uuid, ClientImageTools.fromNativeImage(image)),
                 "ProcessImageThread"
         ).start();
     }

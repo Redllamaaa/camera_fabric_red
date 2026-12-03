@@ -1,7 +1,6 @@
 package org.redllamaaa.camera;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import org.redllamaaa.util.client.RenderUtils;
 
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -18,12 +17,7 @@ public final class ClientImageTools {
 
         for (int x = 0; x < nativeImage.getWidth(); x++) {
             for (int y = 0; y < nativeImage.getHeight(); y++) {
-                int rgba = nativeImage.getPixel(x, y);
-                int alpha = RenderUtils.getAlpha(rgba);
-                int red = RenderUtils.getRed(rgba);
-                int green = RenderUtils.getGreen(rgba);
-                int blue = RenderUtils.getBlue(rgba);
-                bufferedImage.setRGB(x, y, RenderUtils.getArgb(alpha, red, green, blue));
+                bufferedImage.setRGB(x, y, nativeImage.getPixel(x, y));
             }
         }
 
@@ -34,12 +28,7 @@ public final class ClientImageTools {
         NativeImage nativeImage = new NativeImage(bufferedImage.getWidth(), bufferedImage.getHeight(), false);
         for (int x = 0; x < bufferedImage.getWidth(); x++) {
             for (int y = 0; y < bufferedImage.getHeight(); y++) {
-                int rgba = bufferedImage.getRGB(x, y);
-                int alpha = RenderUtils.getAlpha(rgba);
-                int red = RenderUtils.getRed(rgba);
-                int green = RenderUtils.getGreen(rgba);
-                int blue = RenderUtils.getBlue(rgba);
-                nativeImage.setPixel(x, y, RenderUtils.getArgb(alpha, red, green, blue));
+                nativeImage.setPixel(x, y, bufferedImage.getRGB(x, y));
             }
         }
         return nativeImage;
