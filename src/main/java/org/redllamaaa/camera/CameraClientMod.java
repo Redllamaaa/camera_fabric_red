@@ -51,6 +51,9 @@ public class CameraClientMod implements ClientModInitializer {
                 context.client().execute(() -> TextureCache.instance().addImage(payload.uuid(), image));
             } catch (java.io.IOException e) {
                 CameraMod.LOGGER.error("Failed to decode received image {}", payload.uuid(), e);
+                // Placeholder, so a broken image isn't re-requested every 10 seconds.
+                context.client().execute(() -> TextureCache.instance().addImage(payload.uuid(),
+                        new java.awt.image.BufferedImage(1, 1, java.awt.image.BufferedImage.TYPE_INT_RGB)));
             }
         });
         ClientPlayNetworking.registerGlobalReceiver(MessageTakeImage.TYPE, (payload, context) ->

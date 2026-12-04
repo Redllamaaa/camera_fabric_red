@@ -25,7 +25,7 @@ public class TextureCache {
     }
 
     private static Identifier textureId(UUID uuid) {
-        return CameraMod.id("texures/camera/" + uuid);
+        return CameraMod.id("textures/camera/" + uuid);
     }
 
     public void addImage(UUID uuid, BufferedImage image) {
@@ -33,7 +33,15 @@ public class TextureCache {
         Identifier id = textureId(uuid);
         DynamicTexture texture = new DynamicTexture(id::toString, ClientImageTools.toNativeImage(image));
         clientImageCache.put(uuid, texture);
-        Minecraft.getInstance().getEntityRenderDispatcher().textureManager.register(id, texture);
+        Minecraft.getInstance().getTextureManager().register(id, texture);
+    }
+
+    /** Frees every downloaded image; called on disconnect so textures don't pile up across servers. */
+    public void clear() {
+        var textureManager = Minecraft.getInstance().getTextureManager();
+        clientImageCache.keySet().forEach(uuid -> textureManager.release(textureId(uuid)));
+        clientImageCache.clear();
+        awaitingImages.clear();
     }
 
     public Identifier getImage(UUID uuid) {

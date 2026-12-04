@@ -76,7 +76,7 @@ public final class ConfigNetworking {
 
         config.imageCooldown.set(Math.clamp(values.imageCooldown(), 100, Integer.MAX_VALUE));
         config.cameraConsumeItemAmount.set(Math.clamp(values.cameraConsumeItemAmount(), 1, Short.MAX_VALUE));
-        config.maxImageSize.set(Math.clamp(values.maxImageSize(), 50_000, 1_000_000));
+        config.maxImageSizeKb.set(Math.clamp(values.maxImageSizeKb(), 50, 1000));
         config.imageCompression.set(
                 Double.isFinite(values.imageCompression())
                         ? Math.clamp(values.imageCompression(), 0.1D, 1.0D)
@@ -105,7 +105,7 @@ public final class ConfigNetworking {
         return new ConfigSyncPayload.Values(
                 config.imageCooldown.get(),
                 config.cameraConsumeItemAmount.get(),
-                config.maxImageSize.get(),
+                config.maxImageSizeKb.get(),
                 config.imageCompression.get(),
                 config.allowImageUpload.get(),
                 config.frameOnlyOwnerModify.get(),

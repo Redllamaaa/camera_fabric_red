@@ -12,7 +12,7 @@ import java.util.UUID;
 
 public record MessageImage(UUID uuid, byte[] image) implements CustomPacketPayload {
 
-    private static final int MAX_IMAGE_SIZE = 1_000_000;
+    static final int MAX_IMAGE_SIZE = 1_000_000;
 
     public static final Type<MessageImage> TYPE = new Type<>(
             CameraMod.id("image")

@@ -11,8 +11,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -32,10 +30,11 @@ public class PacketManager {
     private final Map<UUID, UploadBuffer> uploads = new HashMap<>();
     private final Map<UUID, PendingUpload> pendingUploads = new HashMap<>();
 
-    private final Map<UUID, BufferedImage> imageCache =
+    /** Encoded JPEG bytes, exactly as sent to clients. */
+    private final Map<UUID, byte[]> imageCache =
             new LinkedHashMap<>(32, 0.75F, true) {
                 @Override
-                protected boolean removeEldestEntry(Map.Entry<UUID, BufferedImage> eldest) {
+                protected boolean removeEldestEntry(Map.Entry<UUID, byte[]> eldest) {
                     return size() > MAX_CACHED_IMAGES;
                 }
             };
@@ -87,7 +86,7 @@ public class PacketManager {
             return;
         }
 
-        int maxSize = CameraMod.SERVER_CONFIG.maxImageSize.get();
+        int maxSize = CameraMod.SERVER_CONFIG.maxImageSizeKb.get() * 1000;
         UUID playerId = player.getUUID();
 
         UploadBuffer upload = uploads.get(imageId);
@@ -154,7 +153,7 @@ public class PacketManager {
             return;
         }
 
-        BufferedImage image = completeImage(imageId);
+        byte[] image = completeImage(imageId);
 
         if (image == null) {
             CameraMod.LOGGER.warn("Failed to decode uploaded image from {}",
@@ -171,16 +170,18 @@ public class PacketManager {
         saveImageAndGiveItem(player, imageId, image);
     }
 
-    public BufferedImage getExistingImage(ServerPlayer player, UUID uuid) throws IOException {
-        synchronized (this) {
-            BufferedImage cached = imageCache.get(uuid);
+    public synchronized byte[] getCachedImage(UUID uuid) {
+        return imageCache.get(uuid);
+    }
 
-            if (cached != null) {
-                return cached;
-            }
+    /** Reads the stored file as-is; does disk IO, so call it off the server thread. */
+    public byte[] loadImage(ServerPlayer player, UUID uuid) throws IOException {
+        File file = ImageTools.getImageFileLegacy(player, uuid);
+        byte[] image = Files.readAllBytes(file.toPath());
+        if (image.length > MessageImage.MAX_IMAGE_SIZE) {
+            // Legacy PNGs can be too big for one packet: re-encode those as JPEG.
+            image = ImageTools.toBytes(ImageTools.loadImage(file));
         }
-
-        BufferedImage image = ImageTools.loadImage(player, uuid);
 
         synchronized (this) {
             imageCache.put(uuid, image);
@@ -189,7 +190,7 @@ public class PacketManager {
         return image;
     }
 
-    public synchronized BufferedImage completeImage(UUID imageId) {
+    private byte[] completeImage(UUID imageId) {
         UploadBuffer upload = uploads.get(imageId);
 
         if (upload == null || upload.receivedCount != upload.data.length) {
@@ -199,13 +200,8 @@ public class PacketManager {
         uploads.remove(imageId);
 
         try {
-            BufferedImage image = ImageTools.fromBytes(upload.data);
-
-            if (image == null || image.getWidth() <= 0 || image.getHeight() <= 0) {
-                return null;
-            }
-
-            return image;
+            ImageTools.checkJpeg(upload.data);
+            return upload.data;
         } catch (IOException | RuntimeException e) {
             CameraMod.LOGGER.warn("Failed to decode image {}", imageId, e);
             return null;
@@ -251,7 +247,7 @@ public class PacketManager {
         pendingUploads.values().removeIf(pending -> pending.owner().equals(playerId));
     }
 
-    private void saveImageAndGiveItem(ServerPlayer player, UUID imageId, BufferedImage image) {
+    private void saveImageAndGiveItem(ServerPlayer player, UUID imageId, byte[] image) {
         MinecraftServer server = player.level().getServer();
         File imageFile = ImageTools.getImageFile(player, imageId);
 
@@ -267,9 +263,7 @@ public class PacketManager {
                     Files.createDirectories(parent.toPath());
                 }
 
-                if (!ImageIO.write(image, "jpg", imageFile)) {
-                    throw new IOException("No JPEG writer is available");
-                }
+                Files.write(imageFile.toPath(), image);
 
                 server.execute(() -> {
                     if (server.getPlayerList().getPlayer(player.getUUID()) != player) {

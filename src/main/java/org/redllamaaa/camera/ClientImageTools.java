@@ -12,24 +12,20 @@ public final class ClientImageTools {
     }
 
     public static BufferedImage fromNativeImage(NativeImage nativeImage) {
-        BufferedImage bufferedImage = new BufferedImage(
-                nativeImage.getWidth(), nativeImage.getHeight(), BufferedImage.TYPE_INT_RGB);
-
-        for (int x = 0; x < nativeImage.getWidth(); x++) {
-            for (int y = 0; y < nativeImage.getHeight(); y++) {
-                bufferedImage.setRGB(x, y, nativeImage.getPixel(x, y));
-            }
-        }
-
+        int width = nativeImage.getWidth();
+        int height = nativeImage.getHeight();
+        BufferedImage bufferedImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        bufferedImage.setRGB(0, 0, width, height, nativeImage.getPixels(), 0, width);
         return bufferedImage;
     }
 
     public static NativeImage toNativeImage(BufferedImage bufferedImage) {
-        NativeImage nativeImage = new NativeImage(bufferedImage.getWidth(), bufferedImage.getHeight(), false);
-        for (int x = 0; x < bufferedImage.getWidth(); x++) {
-            for (int y = 0; y < bufferedImage.getHeight(); y++) {
-                nativeImage.setPixel(x, y, bufferedImage.getRGB(x, y));
-            }
+        int width = bufferedImage.getWidth();
+        int height = bufferedImage.getHeight();
+        int[] pixels = bufferedImage.getRGB(0, 0, width, height, null, 0, width);
+        NativeImage nativeImage = new NativeImage(width, height, false);
+        for (int i = 0; i < pixels.length; i++) {
+            nativeImage.setPixel(i % width, i / width, pixels[i]);
         }
         return nativeImage;
     }

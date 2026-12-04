@@ -7,6 +7,7 @@ import dev.isxander.yacl3.api.YetAnotherConfigLib;
 import dev.isxander.yacl3.api.controller.BooleanControllerBuilder;
 import dev.isxander.yacl3.api.controller.DoubleSliderControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerFieldControllerBuilder;
+import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -31,7 +32,7 @@ public final class CameraConfigScreen {
     public static Screen create(Screen parent, ConfigSyncPayload.Values config, Consumer<ConfigSyncPayload.Values> onSave) {
         DRAFT.imageCooldown = config.imageCooldown();
         DRAFT.cameraConsumeItemAmount = config.cameraConsumeItemAmount();
-        DRAFT.maxImageSize = config.maxImageSize();
+        DRAFT.maxImageSizeKb = config.maxImageSizeKb();
         DRAFT.imageCompression = config.imageCompression();
         DRAFT.allowImageUpload = config.allowImageUpload();
         DRAFT.frameOnlyOwnerModify = config.frameOnlyOwnerModify();
@@ -64,13 +65,17 @@ public final class CameraConfigScreen {
                 .category(ConfigCategory.createBuilder()
                         .name(Component.literal("Images"))
                         .option(Option.<Integer>createBuilder()
-                                .name(Component.literal("Maximum image size"))
+                                .name(Component.literal("Maximum image size (KB)"))
                                 .description(OptionDescription.of(
-                                        Component.literal("Maximum image transfer size in bytes.")
+                                        Component.literal("Largest file size of a photo, in kilobytes (50 to 1000 KB). "
+                                                + "If a photo is bigger at the chosen compression, its quality is lowered until it fits.")
                                 ))
-                                .binding(200_000, () -> DRAFT.maxImageSize,
-                                        value -> DRAFT.maxImageSize = value)
-                                .controller(option -> IntegerFieldControllerBuilder.create(option))
+                                .binding(200, () -> DRAFT.maxImageSizeKb,
+                                        value -> DRAFT.maxImageSizeKb = value)
+                                .controller(option -> IntegerSliderControllerBuilder.create(option)
+                                        .range(50, 1000)
+                                        .step(10)
+                                        .formatValue(value -> Component.literal(value + " KB")))
                                 .build())
                         .option(Option.<Double>createBuilder()
                                 .name(Component.literal("Image compression"))
@@ -120,7 +125,7 @@ public final class CameraConfigScreen {
                 .save(() -> onSave.accept(new ConfigSyncPayload.Values(
                         DRAFT.imageCooldown,
                         DRAFT.cameraConsumeItemAmount,
-                        DRAFT.maxImageSize,
+                        DRAFT.maxImageSizeKb,
                         DRAFT.imageCompression,
                         DRAFT.allowImageUpload,
                         DRAFT.frameOnlyOwnerModify,
@@ -134,7 +139,7 @@ public final class CameraConfigScreen {
     private static final class Draft {
         private int imageCooldown = 5000;
         private int cameraConsumeItemAmount = 1;
-        private int maxImageSize = 200_000;
+        private int maxImageSizeKb = 200;
         private double imageCompression = 0.5D;
         private boolean allowImageUpload = true;
         private boolean frameOnlyOwnerModify;

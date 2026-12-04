@@ -1,6 +1,7 @@
 
 package org.redllamaaa.camera;
 
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.event.client.player.ClientHotbarScrollEvents;
@@ -35,6 +36,8 @@ public class ClientEvents {
     private static float fov = MAX_FOV;
 
     public static void register() {
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+                client.execute(TextureCache.instance()::clear));
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
             ItemStack activeCamera = getActiveCamera();
             if (client.player != null && client.gui.screen() == null && !activeCamera.isEmpty()

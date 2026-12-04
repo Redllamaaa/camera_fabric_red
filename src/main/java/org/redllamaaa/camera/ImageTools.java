@@ -57,27 +57,40 @@ public class ImageTools {
         image = ImageTools.resize(image, newWidth, newHeight);
 
         float factor = CameraMod.SERVER_CONFIG.imageCompression.get().floatValue();
-        byte[] data;
+        int maxSize = CameraMod.SERVER_CONFIG.maxImageSizeKb.get() * 1000;
+        byte[] best = compressToBytes(image, factor);
+        if (best.length <= maxSize) {
+            return best;
+        }
 
-        while ((data = ImageTools.compressToBytes(image, factor)).length > CameraMod.SERVER_CONFIG.maxImageSize.get()) {
-            CameraMod.LOGGER.debug("Trying to compress image: {}% {} bytes (max {})", Math.round(factor * 100F), data.length, CameraMod.SERVER_CONFIG.maxImageSize.get());
-            factor -= 0.025F;
-            if (factor <= 0F) {
-                throw new IOException("Image could not be compressed (too large)");
+        // Binary-search the highest quality below the configured one that fits.
+        best = null;
+        float low = 0F;
+        float high = factor;
+        for (int i = 0; i < 6; i++) {
+            float mid = (low + high) / 2F;
+            byte[] data = compressToBytes(image, mid);
+            if (data.length <= maxSize) {
+                best = data;
+                low = mid;
+            } else {
+                high = mid;
             }
         }
 
-        CameraMod.LOGGER.debug("Image compressed to {}% ({} bytes)", Math.round(factor * 100F), data.length);
-
-        return data;
+        if (best == null) {
+            throw new IOException("Image could not be compressed (too large)");
+        }
+        CameraMod.LOGGER.debug("Image compressed to {}% ({} bytes)", Math.round(low * 100F), best.length);
+        return best;
     }
 
     public static BufferedImage resize(BufferedImage img, int newW, int newH) {
-        Image tmp = img.getScaledInstance(newW, newH, Image.SCALE_SMOOTH);
         BufferedImage bufferedImage = new BufferedImage(newW, newH, BufferedImage.TYPE_INT_RGB);
 
         Graphics2D g2d = bufferedImage.createGraphics();
-        g2d.drawImage(tmp, 0, 0, null);
+        g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g2d.drawImage(img, 0, 0, newW, newH, null);
         g2d.dispose();
 
         return bufferedImage;
@@ -126,7 +139,36 @@ public class ImageTools {
         }
     }
 
+    /** Checks an uploaded image is a JPEG within the size limits, reading only its header. */
+    public static void checkJpeg(byte[] data) throws IOException {
+        ImageIO.setUseCache(false);
+        try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
+            ImageReader reader = openBounded(input);
+            try {
+                if (!reader.getFormatName().equalsIgnoreCase("jpeg")) {
+                    throw new IOException("Not a JPEG image");
+                }
+            } finally {
+                reader.dispose();
+            }
+        }
+    }
+
     private static BufferedImage readBoundedImage(ImageInputStream input) throws IOException {
+        ImageReader reader = openBounded(input);
+        try {
+            BufferedImage image = reader.read(0);
+            if (image == null) {
+                throw new IOException("Failed to decode image");
+            }
+            return image;
+        } finally {
+            reader.dispose();
+        }
+    }
+
+    /** Opens a reader on the input after checking the header dimensions. Caller disposes it. */
+    private static ImageReader openBounded(ImageInputStream input) throws IOException {
         if (input == null) {
             throw new IOException("Failed to open image input");
         }
@@ -141,18 +183,13 @@ public class ImageTools {
             reader.setInput(input, true, true);
             int width = reader.getWidth(0);
             int height = reader.getHeight(0);
-            if (width <= 0 || height <= 0 || width > MAX_IMAGE_SIZE || height > MAX_IMAGE_SIZE
-                    || (long) width * height > (long) MAX_IMAGE_SIZE * MAX_IMAGE_SIZE) {
+            if (width <= 0 || height <= 0 || width > MAX_IMAGE_SIZE || height > MAX_IMAGE_SIZE) {
                 throw new IOException("Image dimensions exceed maximum of " + MAX_IMAGE_SIZE + "x" + MAX_IMAGE_SIZE);
             }
-
-            BufferedImage image = reader.read(0);
-            if (image == null) {
-                throw new IOException("Failed to decode image");
-            }
-            return image;
-        } finally {
+            return reader;
+        } catch (IOException | RuntimeException e) {
             reader.dispose();
+            throw e;
         }
     }
 

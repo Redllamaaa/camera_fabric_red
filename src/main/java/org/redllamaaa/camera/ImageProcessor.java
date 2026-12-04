@@ -45,9 +45,6 @@ public class ImageProcessor {
     }
 
     public static void sendScreenshotThreaded(UUID uuid, BufferedImage image) {
-        new Thread(
-                () -> sendScreenshot(uuid, image),
-                "ProcessImageThread"
-        ).start();
+        Thread.startVirtualThread(() -> sendScreenshot(uuid, image));
     }
 }

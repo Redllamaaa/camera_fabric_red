@@ -9,7 +9,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import org.redllamaaa.camera.CameraMod;
-import org.redllamaaa.camera.ImageTools;
 
 import java.io.IOException;
 import java.util.UUID;
@@ -36,20 +35,24 @@ public record MessageRequestImage(UUID imgUUID) implements CustomPacketPayload {
         PayloadTypeRegistry.serverboundPlay().register(TYPE, CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(TYPE, (payload, context) -> {
-            ServerPlayer sender = context.player();
-
-            try {
-                byte[] data = ImageTools.toBytes(
-                        CameraMod.PACKET_MANAGER.getExistingImage(sender, payload.imgUUID())
-                );
-
-                context.responseSender().sendPacket(new MessageImage(payload.imgUUID(), data));
-            } catch (IOException | IllegalArgumentException e) {
-                CameraMod.LOGGER.error("Failed to retrieve image {}", payload.imgUUID(), e);
-                context.responseSender().sendPacket(
-                        new MessageImageUnavailable(payload.imgUUID())
-                );
+            UUID uuid = payload.imgUUID();
+            byte[] cached = CameraMod.PACKET_MANAGER.getCachedImage(uuid);
+            if (cached != null) {
+                context.responseSender().sendPacket(new MessageImage(uuid, cached));
+                return;
             }
+
+            // Cache miss: read the file off the server thread. Connection.send is thread-safe.
+            ServerPlayer sender = context.player();
+            Thread.startVirtualThread(() -> {
+                try {
+                    byte[] data = CameraMod.PACKET_MANAGER.loadImage(sender, uuid);
+                    context.responseSender().sendPacket(new MessageImage(uuid, data));
+                } catch (IOException | IllegalArgumentException e) {
+                    CameraMod.LOGGER.error("Failed to retrieve image {}", uuid, e);
+                    context.responseSender().sendPacket(new MessageImageUnavailable(uuid));
+                }
+            });
         });
     }
 }

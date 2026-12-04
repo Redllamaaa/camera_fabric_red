@@ -25,7 +25,7 @@ public final class ConfigSyncPayload {
     public record Values(
             int imageCooldown,
             int cameraConsumeItemAmount,
-            int maxImageSize,
+            int maxImageSizeKb,
             double imageCompression,
             boolean allowImageUpload,
             boolean frameOnlyOwnerModify,
@@ -35,7 +35,7 @@ public final class ConfigSyncPayload {
         public static final StreamCodec<RegistryFriendlyByteBuf, Values> CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Values::imageCooldown,
                 ByteBufCodecs.VAR_INT, Values::cameraConsumeItemAmount,
-                ByteBufCodecs.VAR_INT, Values::maxImageSize,
+                ByteBufCodecs.VAR_INT, Values::maxImageSizeKb,
                 ByteBufCodecs.DOUBLE, Values::imageCompression,
                 ByteBufCodecs.BOOL, Values::allowImageUpload,
                 ByteBufCodecs.BOOL, Values::frameOnlyOwnerModify,

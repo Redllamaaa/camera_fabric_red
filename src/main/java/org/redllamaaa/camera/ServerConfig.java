@@ -28,8 +28,9 @@ public final class ServerConfig {
     public final ConfigValue<Integer> cameraConsumeItemAmount =
             new ConfigValue<>(1, value -> value >= 1 && value <= Short.MAX_VALUE);
 
-    public final ConfigValue<Integer> maxImageSize =
-            new ConfigValue<>(200_000, value -> value >= 50_000 && value <= 1_000_000);
+    /** In KB (1 KB = 1000 bytes); 1000 KB is the largest image packet. */
+    public final ConfigValue<Integer> maxImageSizeKb =
+            new ConfigValue<>(200, value -> value >= 50 && value <= 1000);
 
     public final ConfigValue<Double> imageCompression =
             new ConfigValue<>(0.5D, value ->
@@ -64,7 +65,7 @@ public final class ServerConfig {
 
             read(json, "camera.cooldown", imageCooldown);
             read(json, "camera.consumed_item.amount", cameraConsumeItemAmount);
-            read(json, "image.max_size", maxImageSize);
+            read(json, "image.max_size_kb", maxImageSizeKb);
             read(json, "image.compression", imageCompression);
             read(json, "image.allow_upload", allowImageUpload);
             read(json, "image_frame.only_owner_modify", frameOnlyOwnerModify);
@@ -83,7 +84,7 @@ public final class ServerConfig {
 
         write(json, "camera.cooldown", imageCooldown);
         write(json, "camera.consumed_item.amount", cameraConsumeItemAmount);
-        write(json, "image.max_size", maxImageSize);
+        write(json, "image.max_size_kb", maxImageSizeKb);
         write(json, "image.compression", imageCompression);
         write(json, "image.allow_upload", allowImageUpload);
         write(json, "image_frame.only_owner_modify", frameOnlyOwnerModify);
