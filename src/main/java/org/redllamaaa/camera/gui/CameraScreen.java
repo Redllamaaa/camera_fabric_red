@@ -3,7 +3,6 @@ package org.redllamaaa.camera.gui;
 import org.redllamaaa.camera.ClientImageUploadManager;
 import org.redllamaaa.camera.ClientImageTools;
 import org.redllamaaa.camera.ImageTools;
-import org.redllamaaa.camera.CameraMod;
 import org.redllamaaa.camera.CameraClientMod;
 import org.redllamaaa.camera.Shaders;
 import org.redllamaaa.camera.net.MessageRequestUploadCustomImage;
@@ -12,29 +11,37 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
+/** Filter picker plus a short how-to, laid out like a vanilla options screen. */
 public class CameraScreen extends Screen {
 
-    private static final Identifier CAMERA_TEXTURE = CameraMod.id("textures/gui/camera.png");
-    private static final int GUI_WIDTH = 248;
-    private static final int GUI_HEIGHT = 109;
-    private static final int FONT_COLOR = 0xFF404040;
-    private static final int PADDING = 10;
-    private static final int BUTTON_WIDTH = 70;
+    private static final int COLUMNS = 4;
+    private static final int BUTTON_WIDTH = 74;
     private static final int BUTTON_HEIGHT = 20;
+    private static final int GAP = 4;
+    private static final int GRID_WIDTH = COLUMNS * BUTTON_WIDTH + (COLUMNS - 1) * GAP;
+    private static final int GRAY = 0xFFA0A0A0;
+    private static final List<Component> HELP = List.of(
+            Component.translatable("gui.camera.help.raise"),
+            Component.translatable("gui.camera.help.zoom"),
+            Component.translatable("gui.camera.help.paper"),
+            Component.translatable("gui.camera.help.menu"));
 
+    private final List<Button> filterButtons = new ArrayList<>();
     private int index;
-    private int leftPos;
-    private int topPos;
+    private int top;
+    private int helpY;
 
     @Nullable
     private Button upload;
@@ -47,39 +54,57 @@ public class CameraScreen extends Screen {
 
     @Override
     protected void init() {
-        leftPos = (width - GUI_WIDTH) / 2;
-        topPos = (height - GUI_HEIGHT) / 2;
-        int filterButtonY = topPos + PADDING + font.lineHeight + PADDING;
+        int rows = Math.ceilDiv(Shaders.SHADER_LIST.size(), COLUMNS);
+        int gridHeight = rows * BUTTON_HEIGHT + (rows - 1) * GAP;
+        int helpHeight = (HELP.size() + 1) * (font.lineHeight + 3);
+        // title, filter label, grid, help, bottom buttons
+        int contentHeight = 20 + 14 + gridHeight + 14 + helpHeight + 10 + BUTTON_HEIGHT;
+        top = Math.max(8, (height - contentHeight) / 2);
 
-        addRenderableWidget(Button.builder(Component.translatable("button.camera.prev"), button -> cycleShader(-1))
-                .bounds(leftPos + PADDING, filterButtonY, BUTTON_WIDTH, BUTTON_HEIGHT).build());
-        addRenderableWidget(Button.builder(Component.translatable("button.camera.next"), button -> cycleShader(1))
-                .bounds(leftPos + GUI_WIDTH - BUTTON_WIDTH - PADDING, filterButtonY, BUTTON_WIDTH, BUTTON_HEIGHT).build());
+        int left = (width - GRID_WIDTH) / 2;
+        int gridY = top + 34;
+        filterButtons.clear();
+        for (int i = 0; i < Shaders.SHADER_LIST.size(); i++) {
+            int filter = i;
+            filterButtons.add(addRenderableWidget(Button.builder(
+                    Component.translatable("shader." + Shaders.SHADER_LIST.get(i)), button -> selectShader(filter))
+                    .bounds(left + i % COLUMNS * (BUTTON_WIDTH + GAP), gridY + i / COLUMNS * (BUTTON_HEIGHT + GAP),
+                            BUTTON_WIDTH, BUTTON_HEIGHT)
+                    .build()));
+        }
+        updateFilterButtons();
+
+        helpY = gridY + gridHeight + 14;
+        int bottomY = helpY + helpHeight + 10;
+        int half = (GRID_WIDTH - GAP) / 2;
 
         if (CameraClientMod.serverAllowsImageUpload) {
-            upload = addRenderableWidget(Button.builder(
-                    Component.translatable("button.camera.upload"),
-                    button -> ClientImageTools.chooseImage(file -> {
-                        try {
-                            UUID uuid = UUID.randomUUID();
-                            BufferedImage image = ImageTools.loadImage(file);
-                            ClientImageUploadManager.addImage(uuid, image);
-                            ClientPlayNetworking.send(new MessageRequestUploadCustomImage(uuid));
-                        } catch (IOException e) {
-                            Minecraft.getInstance().player.sendOverlayMessage(
-                                    Component.translatable("message.upload_error", e.getMessage())
-                            );
-                            e.printStackTrace();
-                        }
-                        Minecraft.getInstance().gui.setScreen(null);
-                    })
-            ).bounds(
-                    leftPos + GUI_WIDTH / 2 - BUTTON_WIDTH / 2,
-                    topPos + GUI_HEIGHT - BUTTON_HEIGHT - PADDING,
-                    BUTTON_WIDTH,
-                    BUTTON_HEIGHT
-            ).build());
+            upload = addRenderableWidget(Button.builder(Component.translatable("button.camera.upload"), button -> chooseImage())
+                    .tooltip(Tooltip.create(Component.translatable("button.camera.upload.tooltip")))
+                    .bounds(left, bottomY, half, BUTTON_HEIGHT).build());
+            addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
+                    .bounds(left + half + GAP, bottomY, half, BUTTON_HEIGHT).build());
+        } else {
+            addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
+                    .bounds((width - half) / 2, bottomY, half, BUTTON_HEIGHT).build());
         }
+    }
+
+    private void chooseImage() {
+        ClientImageTools.chooseImage(file -> {
+            try {
+                UUID uuid = UUID.randomUUID();
+                BufferedImage image = ImageTools.loadImage(file);
+                ClientImageUploadManager.addImage(uuid, image);
+                ClientPlayNetworking.send(new MessageRequestUploadCustomImage(uuid));
+            } catch (IOException e) {
+                Minecraft.getInstance().player.sendOverlayMessage(
+                        Component.translatable("message.upload_error", e.getMessage())
+                );
+                e.printStackTrace();
+            }
+            Minecraft.getInstance().gui.setScreen(null);
+        });
     }
 
     @Override
@@ -89,28 +114,33 @@ public class CameraScreen extends Screen {
         }
     }
 
-    private void cycleShader(int step) {
-        index = Math.floorMod(index + step, Shaders.SHADER_LIST.size());
+    private void selectShader(int filter) {
+        index = filter;
+        updateFilterButtons();
         ClientPlayNetworking.send(new MessageSetShader(Shaders.SHADER_LIST.get(index)));
     }
 
-    @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
-        graphics.blit(RenderPipelines.GUI_TEXTURED, CAMERA_TEXTURE, leftPos, topPos, 0, 0, GUI_WIDTH, GUI_HEIGHT, 256, 256);
+    /** The selected filter's button is disabled, so it reads as "already chosen". */
+    private void updateFilterButtons() {
+        for (int i = 0; i < filterButtons.size(); i++) {
+            filterButtons.get(i).active = i != index;
+        }
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
         super.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
-        drawCentered(guiGraphics, Component.translatable("gui.camera.choose_filter"), topPos + PADDING, FONT_COLOR);
-        drawCentered(guiGraphics, Component.translatable("shader." + Shaders.SHADER_LIST.get(index)),
-                topPos + PADDING + font.lineHeight + PADDING + BUTTON_HEIGHT / 2 - font.lineHeight / 2, 0xFFFFFFFF);
-        drawCentered(guiGraphics, Component.translatable("gui.camera.upload_image"),
-                topPos + GUI_HEIGHT - PADDING - BUTTON_HEIGHT - PADDING - font.lineHeight, FONT_COLOR);
-    }
+        int centerX = width / 2;
+        guiGraphics.centeredText(font, title, centerX, top, 0xFFFFFFFF);
+        guiGraphics.centeredText(font, Component.translatable("gui.camera.filter",
+                Component.translatable("shader." + Shaders.SHADER_LIST.get(index))), centerX, top + 20, GRAY);
 
-    private void drawCentered(GuiGraphicsExtractor guiGraphics, Component text, int y, int color) {
-        guiGraphics.text(font, text.getVisualOrderText(), leftPos + (GUI_WIDTH - font.width(text)) / 2, y, color, false);
+        int y = helpY;
+        guiGraphics.centeredText(font, Component.translatable("gui.camera.help"), centerX, y, 0xFFFFFFFF);
+        for (Component line : HELP) {
+            y += font.lineHeight + 3;
+            guiGraphics.centeredText(font, line, centerX, y, GRAY);
+        }
     }
 
     @Override
