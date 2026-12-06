@@ -1,0 +1,50 @@
+name: Release
+
+on: push
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Require version bump
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if ! git cat-file -e "$BEFORE^{commit}"; then
+            echo "No previous commit to compare (new branch or force-push), skipping."
+            exit 0
+          fi
+          old=$(git show "$BEFORE:gradle.properties" | grep '^mod_version=')
+          new=$(grep '^mod_version=' gradle.properties)
+          if [ "$old" = "$new" ]; then
+            echo "::error::mod_version was not bumped (still ${new#mod_version=})"
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+
+      # No gradlew is committed, so install the wrapper's Gradle version instead.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: wrapper
+
+      - run: gradle build
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          s=$(git rev-parse --short "$GITHUB_SHA")
+          gh release create "v$v-$s" "build/libs/camera-$v.jar" \
+            --target "$GITHUB_SHA" --title "v$v ($s)" --generate-notes
