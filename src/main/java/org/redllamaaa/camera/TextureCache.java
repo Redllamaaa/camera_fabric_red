@@ -4,7 +4,8 @@ import com.mojang.blaze3d.platform.NativeImage;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import org.redllamaaa.camera.net.MessageRequestImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 
 import java.awt.image.BufferedImage;
@@ -17,7 +18,7 @@ public class TextureCache {
     private static final TextureCache INSTANCE = new TextureCache();
     private static final long REQUEST_RETRY_MS = 10_000L;
 
-    private final Map<UUID, DynamicTexture> clientImageCache = new HashMap<>();
+    private final Map<UUID, NativeImage> clientImageCache = new HashMap<>();
     private final Map<UUID, Long> awaitingImages = new HashMap<>();
 
     public static TextureCache instance() {
@@ -31,15 +32,22 @@ public class TextureCache {
     public void addImage(UUID uuid, BufferedImage image) {
         awaitingImages.remove(uuid);
         Identifier id = textureId(uuid);
-        DynamicTexture texture = new DynamicTexture(id::toString, ClientImageTools.toNativeImage(image));
-        clientImageCache.put(uuid, texture);
-        Minecraft.getInstance().getTextureManager().register(id, texture);
+        NativeImage pixels = ClientImageTools.toNativeImage(image);
+        clientImageCache.put(uuid, pixels);
+        // The GPU copy is owned by the texture manager; we keep the pixels for cropping/rendering.
+        Minecraft.getInstance().getTextureManager().registerProvider(id,
+                new ExternalTextureProvider(TextureResources.from2dImage(id::toString, pixels)));
     }
 
     /** Frees every downloaded image; called on disconnect so textures don't pile up across servers. */
     public void clear() {
         var textureManager = Minecraft.getInstance().getTextureManager();
-        clientImageCache.keySet().forEach(uuid -> textureManager.release(textureId(uuid)));
+        clientImageCache.forEach((uuid, pixels) -> {
+            textureManager.release(textureId(uuid));
+            if (!pixels.isClosed()) {
+                pixels.close();
+            }
+        });
         clientImageCache.clear();
         awaitingImages.clear();
     }
@@ -49,13 +57,12 @@ public class TextureCache {
     }
 
     public NativeImage getNativeImage(UUID uuid) {
-        DynamicTexture texture = requestIfMissing(uuid);
-        return texture == null ? null : texture.getPixels();
+        return requestIfMissing(uuid);
     }
 
     /** Returns the cached texture, or null after asking the server for it (at most every 10 seconds). */
-    private DynamicTexture requestIfMissing(UUID uuid) {
-        DynamicTexture texture = clientImageCache.get(uuid);
+    private NativeImage requestIfMissing(UUID uuid) {
+        NativeImage texture = clientImageCache.get(uuid);
         if (texture != null) {
             return texture;
         }

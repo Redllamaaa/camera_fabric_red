@@ -49,14 +49,14 @@ dependencies {
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
     implementation "dev.isxander:yet-another-config-lib:${project.yacl_version}"
 
-    // Minecraft 26.3 uses unobfuscated Loom, which uses the standard Gradle
+    // Minecraft 26.4 uses unobfuscated Loom, which uses the standard Gradle
     // dependency configurations instead of Loom's remapped mod* variants.
-    compileOnly("mezz.jei:jei-26.3-fabric-api:31.17.0.94")
-    runtimeOnly("mezz.jei:jei-26.3-fabric:31.17.0.94")
+    compileOnly("mezz.jei:jei-26.4-fabric-api:32.2.0.2")
+    runtimeOnly("mezz.jei:jei-26.4-fabric:32.2.0.2")
 
     // Jade is an optional integration; compile against its API without making
     // the mod a required runtime dependency.
-    compileOnly("maven.modrinth:jade:26.3.5+fabric")
+    compileOnly("maven.modrinth:jade:26.4.1+fabric")
 
     // Mod Menu is optional: it only adds a config button to its mod list.
     compileOnly("com.terraformersmc:modmenu:${project.modmenu_version}")

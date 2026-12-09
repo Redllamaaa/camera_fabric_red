@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A Fabric port of henkelmax's Camera Mod (originally NeoForge) for Minecraft **26.3**, Java **25**. Mod id `camera_fabric`, but all game content (items, recipes, assets, payload ids) lives in the `camera` namespace — use `CameraMod.id(...)`, which builds `camera:<path>`. Only the mod icon is under `assets/camera_fabric/`.
+A Fabric port of henkelmax's Camera Mod (originally NeoForge) for Minecraft **26.4**, Java **25**. Mod id `camera_fabric`, but all game content (items, recipes, assets, payload ids) lives in the `camera` namespace — use `CameraMod.id(...)`, which builds `camera:<path>`. Only the mod icon is under `assets/camera_fabric/`.
 
 Some NeoForge-era names remain (e.g. `LecternTileEntityMixin`).
 
@@ -23,7 +23,7 @@ There are no tests.
 
 ## Build notes
 
-- Minecraft 26.3 is unobfuscated: dependencies use plain `implementation`/`compileOnly`/`runtimeOnly`, not Loom's `mod*` configurations. Mojang names are used throughout (`yarn_mappings` in gradle.properties is unused).
+- Minecraft 26.4 is unobfuscated: dependencies use plain `implementation`/`compileOnly`/`runtimeOnly`, not Loom's `mod*` configurations. Mojang names are used throughout (`yarn_mappings` in gradle.properties is unused).
 - JEI, Jade and Mod Menu are optional integrations (`integration/jei`, `integration/waila`, `integration/modmenu`); YACL is a hard dependency.
 
 ## Architecture

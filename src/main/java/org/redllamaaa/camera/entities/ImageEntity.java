@@ -325,14 +325,14 @@ public class ImageEntity extends Entity {
     }
 
     public boolean setFrameWidth(int width) {
-        width = Mth.clamp(width, 1, MAX_WIDTH);
+        width = Math.clamp(width, 1, MAX_WIDTH);
         int oldWidth = getFrameWidth();
         entityData.set(WIDTH, width);
         return oldWidth != width;
     }
 
     public boolean setFrameHeight(int height) {
-        height = Mth.clamp(height, 1, MAX_HEIGHT);
+        height = Math.clamp(height, 1, MAX_HEIGHT);
         int oldHeight = getFrameHeight();
         entityData.set(HEIGHT, height);
         return oldHeight != height;

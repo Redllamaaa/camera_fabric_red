@@ -1,6 +1,7 @@
 
 package org.redllamaaa.camera;
 
+import org.redllamaaa.camera.entities.ImageEntity;
 import org.redllamaaa.camera.entities.ImageRenderer;
 import org.redllamaaa.camera.ImageProcessor;
 import org.redllamaaa.camera.ImageTaker;
@@ -14,11 +15,12 @@ import org.redllamaaa.camera.net.ConfigSyncPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import com.mojang.blaze3d.platform.InputConstants;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.core.Registry;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.client.renderer.special.SpecialModelRenderers;
 import net.minecraft.world.item.ItemStack;
 import org.redllamaaa.camera.net.MessageImage;
 import org.redllamaaa.camera.net.MessageImageUnavailable;
@@ -91,29 +93,20 @@ public class CameraClientMod implements ClientModInitializer {
     }
 
     private static void registerRenderers() {
-        EntityRendererRegistry.register(
-                CameraMod.IMAGE_ENTITY_TYPE,
-                ImageRenderer::new
-        );
+        EntityRendererProvider<ImageEntity> imageRenderer = ImageRenderer::new;
+        Registry.register(BuiltInClientRegistries.ENTITY_RENDERER, CameraMod.id("image_frame"), imageRenderer);
     }
 
     private static void registerItemModels() {
-        SpecialModelRenderers.ID_MAPPER.put(
-                CameraMod.id("image"),
-                ImageSpecialRenderer.Unbaked.MAP_CODEC
-        );
+        Registry.register(BuiltInClientRegistries.SPECIAL_MODEL_RENDERER_TYPE, CameraMod.id("image"), ImageSpecialRenderer.Unbaked.MAP_CODEC);
     }
 
     private static void registerScreens() {
-        MenuScreens.register(
-                CameraMod.ALBUM_INVENTORY_CONTAINER,
-                AlbumInventoryScreen::new
-        );
-
-        MenuScreens.register(
-                CameraMod.ALBUM_CONTAINER,
-                LecternAlbumScreen::new
-        );
+        // Keyed by the menu type's registry id (see registerMenu in CameraMod).
+        MenuScreens.ScreenConstructor<AlbumInventoryContainer, AlbumInventoryScreen> inventoryScreen = AlbumInventoryScreen::new;
+        MenuScreens.ScreenConstructor<AlbumContainer, LecternAlbumScreen> lecternScreen = LecternAlbumScreen::new;
+        Registry.register(BuiltInClientRegistries.MENU_SCREEN, CameraMod.id("album_inventory"), inventoryScreen);
+        Registry.register(BuiltInClientRegistries.MENU_SCREEN, CameraMod.id("album"), lecternScreen);
     }
 
     private static void registerConfigNetworking() {
