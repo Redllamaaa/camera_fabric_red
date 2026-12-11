@@ -10,6 +10,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
 import org.redllamaaa.camera.CameraMod;
 
@@ -58,8 +59,7 @@ public final class ConfigNetworking {
                 dispatcher.register(
                         Commands.literal("camera")
                                 .then(Commands.literal("config")
-                                        .requires(source -> source.permissions()
-                                                .hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                                        .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
                                         .executes(context -> {
                                             ServerPlayer player = context.getSource().getPlayerOrException();
                                             ServerPlayNetworking.send(player, createOpenPayload());

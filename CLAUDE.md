@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A Fabric port of henkelmax's Camera Mod (originally NeoForge) for Minecraft **26.3**, Java **25**. Mod id `camera_fabric`, but all game content (items, recipes, assets, payload ids) lives in the `camera` namespace — use `CameraMod.id(...)`, which builds `camera:<path>`. Only the mod icon is under `assets/camera_fabric/`.
+A Fabric port of henkelmax's Camera Mod (originally NeoForge) for Minecraft **26.4**, Java **25**. Mod id `camera_fabric`, but all game content (items, recipes, assets, payload ids) lives in the `camera` namespace — use `CameraMod.id(...)`, which builds `camera:<path>`. Only the mod icon is under `assets/camera_fabric/`.
 
 Some NeoForge-era names remain (e.g. `LecternTileEntityMixin`).
 
@@ -23,7 +23,7 @@ There are no tests.
 
 ## Build notes
 
-- Minecraft 26.3 is unobfuscated: dependencies use plain `implementation`/`compileOnly`/`runtimeOnly`, not Loom's `mod*` configurations. Mojang names are used throughout (`yarn_mappings` in gradle.properties is unused).
+- Minecraft 26.4 is unobfuscated: dependencies use plain `implementation`/`compileOnly`/`runtimeOnly`, not Loom's `mod*` configurations. Mojang names are used throughout (`yarn_mappings` in gradle.properties is unused).
 - JEI, Jade and Mod Menu are optional integrations (`integration/jei`, `integration/waila`, `integration/modmenu`); YACL is a hard dependency.
 
 ## Architecture
@@ -40,6 +40,8 @@ There are no tests.
 3. `ImageProcessor` resizes/compresses to JPEG under `maxImageSize` and sends it in 30 KB `MessagePartialImage` chunks.
 4. `PacketManager.addBytes` (server) reassembles, validates ownership/size/timeouts, consumes paper, writes `<world>/camera_images/<uuid>.jpg` on a virtual thread, then gives an `ImageItem` with `ImageData` on the server thread.
 Custom image upload (`MessageRequestUploadCustomImage` → `MessageUploadCustomImage` → same chunk path) reuses the same authorization.
+
+**Client registration (26.4).** Renderers, menu screens and special item renderers are registered with `Registry.register` on `BuiltInClientRegistries` (no Fabric `EntityRendererRegistry`/`MenuScreens.register`). GUI blits must use `GuiPipeline.TEXTURED`; `DEFAULT` draws a solid fill. Command `.requires` needs `Commands.hasPermission(...)`, not a lambda.
 
 **Viewing.** Clients request images by UUID (`MessageRequestImage`); the server answers with `MessageImage` or `MessageImageUnavailable`, and the client stores them in `TextureCache`. `PacketManager` holds a 256-entry LRU server-side image cache.
 

@@ -7,7 +7,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.Identifier;
@@ -71,15 +71,15 @@ public class ResizeFrameScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
         if (visibility >= 1F) {
             extractTransparentBackground(guiGraphics);
         }
 
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, CAMERA_TEXTURE, leftPos, topPos, 0F, 0F,
+        guiGraphics.blit(GuiPipeline.TEXTURED, CAMERA_TEXTURE, leftPos, topPos, 0F, 0F,
                 GUI_WIDTH, GUI_HEIGHT, GUI_WIDTH, GUI_HEIGHT, 256, 256, ARGB.colorFromFloat(visibility, 1F, 1F, 1F));
 
-        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
+        super.extractRenderState(guiGraphics);
 
         guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(leftPos, topPos);
@@ -103,18 +103,18 @@ public class ResizeFrameScreen extends Screen {
 
         if (visibilityButton != null && visibilityButton.isHovered()) {
             guiGraphics.setTooltipForNextFrame(font,
-                    List.of(Component.translatable("tooltip.visibility").getVisualOrderText()), mouseX, mouseY);
+                    List.of(Component.translatable("tooltip.visibility").getVisualOrderText()), guiGraphics.mouseX(), guiGraphics.mouseY());
         }
 
         guiGraphics.pose().popMatrix();
     }
 
     private static void arrowIcon(GuiGraphicsExtractor guiGraphics, int x, int y, int u, int v) {
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, CAMERA_TEXTURE, x, y, u, v, 16, 16, 256, 256);
+        guiGraphics.blit(GuiPipeline.TEXTURED, CAMERA_TEXTURE, x, y, u, v, 16, 16, 256, 256);
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
     }
 
     @Override

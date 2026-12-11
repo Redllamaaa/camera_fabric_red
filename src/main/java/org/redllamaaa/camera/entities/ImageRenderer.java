@@ -1,7 +1,6 @@
 
 package org.redllamaaa.camera.entities;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -194,8 +193,8 @@ public class ImageRenderer extends EntityRenderer<ImageEntity, ImageEntityRender
             if (identifier != null) {
                 resourceLocation = identifier;
 
-                NativeImage nativeImage = TextureCache.instance().getNativeImage(imageId);
-                imageRatio = (float) nativeImage.getWidth() / nativeImage.getHeight();
+                int[] size = TextureCache.instance().getSize(imageId);
+                imageRatio = (float) size[0] / size[1];
             } else {
                 resourceLocation = DEFAULT_IMAGE;
                 imageRatio = 1.5F;

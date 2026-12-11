@@ -10,7 +10,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -94,7 +94,7 @@ public class ClientEvents {
         });
     }
 
-    private static void renderOverlay(GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker deltaTracker) {
+    private static void renderOverlay(GuiGraphicsExtractor graphics) {
         inCameraMode = isInCameraMode();
 
         if (!inCameraMode || mc.player == null || mc.gui.hud.isHidden()) {
@@ -130,7 +130,7 @@ public class ClientEvents {
         int top = (int) ((height - newHeight) / 2F);
 
         graphics.blit(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 VIEWFINDER,
                 left,
                 top,
@@ -156,7 +156,7 @@ public class ClientEvents {
         int top = height / 40;
 
         graphics.blit(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 ZOOM,
                 left,
                 top,
@@ -173,7 +173,7 @@ public class ClientEvents {
         int percentWidth = (int) (Math.clamp(percent, 0F, 1F) * zoomWidth);
 
         graphics.blit(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 ZOOM,
                 left,
                 top,

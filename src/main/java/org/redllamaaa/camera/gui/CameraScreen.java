@@ -128,8 +128,8 @@ public class CameraScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
-        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+        super.extractRenderState(guiGraphics);
         int centerX = width / 2;
         guiGraphics.centeredText(font, title, centerX, top, 0xFFFFFFFF);
         guiGraphics.centeredText(font, Component.translatable("gui.camera.filter",
